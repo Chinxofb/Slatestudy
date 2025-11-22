@@ -21,6 +21,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   updateTheme: (theme: Theme) => Promise<void>;
+  setUserProfile: (profile: ((prev: UserProfile | null) => UserProfile | null) | UserProfile | null) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -163,6 +164,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         signOut,
         updateTheme,
+        setUserProfile,
       }}
     >
       {children}

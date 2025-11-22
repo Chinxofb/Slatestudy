@@ -1,16 +1,27 @@
+import { useState, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
+import { db, storage as firebaseStorage } from "@/lib/firebase";
+import { doc, setDoc } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Mail, User } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Mail, User, Upload, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Profile() {
-  const { userProfile, user } = useAuth();
+  const { userProfile, user, setUserProfile } = useAuth();
+  const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const [displayName, setDisplayName] = useState(userProfile?.displayName || "");
+  const [email, setEmail] = useState(userProfile?.email || "");
+  const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!userProfile || !user) {
     return (
@@ -30,6 +41,72 @@ export default function Profile() {
       .slice(0, 2);
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingPhoto(true);
+    try {
+      const storageRef = ref(firebaseStorage, `profile-photos/${user.uid}`);
+      await uploadBytes(storageRef, file);
+      const photoURL = await getDownloadURL(storageRef);
+
+      await setDoc(
+        doc(db, "users", user.uid),
+        { photoURL },
+        { merge: true }
+      );
+
+      setUserProfile((prev) => (prev ? { ...prev, photoURL } : null));
+      toast({
+        title: "Photo updated!",
+        description: "Your profile picture has been updated.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!displayName.trim()) {
+      toast({
+        title: "Name is required",
+        description: "Please enter your display name.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        { displayName, email },
+        { merge: true }
+      );
+
+      setUserProfile((prev) => (prev ? { ...prev, displayName, email } : null));
+      toast({
+        title: "Profile updated!",
+        description: "Your profile has been saved successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Save failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="p-6 space-y-6 max-w-2xl">
       <div className="space-y-1">
@@ -44,22 +121,44 @@ export default function Profile() {
         <CardHeader>
           <CardTitle>Account Information</CardTitle>
           <CardDescription>
-            Your profile details and preferences
+            Edit your profile details
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Avatar Section */}
           <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16 border-2 border-primary/20">
-              <AvatarImage src={userProfile.photoURL} />
-              <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
-                {getInitials(userProfile.displayName || "User")}
-              </AvatarFallback>
-            </Avatar>
+            <div className="relative">
+              <Avatar className="h-16 w-16 border-2 border-primary/20">
+                <AvatarImage src={userProfile.photoURL} />
+                <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
+                  {getInitials(displayName || "User")}
+                </AvatarFallback>
+              </Avatar>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingPhoto}
+                className="absolute bottom-0 right-0 p-1.5 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                data-testid="button-upload-photo"
+              >
+                {uploadingPhoto ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+                data-testid="input-photo-file"
+              />
+            </div>
             <div className="space-y-1">
               <p className="text-sm font-medium">Profile Picture</p>
               <p className="text-xs text-muted-foreground">
-                {userProfile.photoURL ? "Using Google account photo" : "No photo set"}
+                Click the camera icon to upload a photo
               </p>
             </div>
           </div>
@@ -72,8 +171,9 @@ export default function Profile() {
             </Label>
             <Input
               id="display-name"
-              value={userProfile.displayName || ""}
-              disabled
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Your name"
               data-testid="input-display-name"
             />
           </div>
@@ -86,35 +186,24 @@ export default function Profile() {
             </Label>
             <Input
               id="email"
-              value={userProfile.email || ""}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               type="email"
-              disabled
+              placeholder="your.email@example.com"
               data-testid="input-email"
             />
           </div>
 
-          {/* Account Type */}
-          <div className="space-y-2">
-            <Label htmlFor="auth-method">Authentication Method</Label>
-            <Input
-              id="auth-method"
-              value={user.providerData[0]?.providerId === "google.com" ? "Google OAuth" : "Email & Password"}
-              disabled
-              data-testid="input-auth-method"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Member Since */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Account Status</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Member since {userProfile.createdAt ? new Date(userProfile.createdAt).toLocaleDateString() : "Recently"}
-          </p>
+          {/* Save Button */}
+          <Button
+            onClick={handleSaveProfile}
+            disabled={saving}
+            className="w-full"
+            data-testid="button-save-profile"
+          >
+            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+            Save Changes
+          </Button>
         </CardContent>
       </Card>
 
