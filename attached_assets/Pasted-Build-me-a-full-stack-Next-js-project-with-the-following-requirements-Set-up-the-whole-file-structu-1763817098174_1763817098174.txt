@@ -1,0 +1,173 @@
+Build me a full-stack Next.js project with the following requirements. Set up the whole file structure, pages, components, Firebase config, Gemini API helper, and a clean futuristic UI using TailwindCSS.
+
+🔹 GENERAL SETUP
+
+Use Next.js (app router)
+
+Use TailwindCSS with a futuristic, minimal, dark default theme
+
+Use Firebase for:
+
+Authentication (email + password)
+
+Firestore (users, subjects, notes)
+
+Storage (image uploads for photo notes)
+
+Add a lib/firebase.js file and configure everything cleanly.
+
+Add a lib/gemini.js file to handle calling Gemini for:
+
+explaining notes
+
+summarising notes
+
+generating quizzes
+
+OCR/extracting text from uploaded photos
+
+🔹 UI STYLE
+
+Make everything:
+
+clean
+
+minimal
+
+futuristic
+
+rounded
+
+spacious
+
+dark mode default
+
+smooth hover effects
+
+muted gradients
+
+Inter or Manrope font
+
+🔹 NAVBAR
+
+Top navigation bar with:
+
+App name on left
+
+Profile circle on right
+
+When clicking profile circle:
+
+Show a dropdown with:
+
+Profile
+
+Themes
+
+Logout
+
+🔹 THEMES PANEL
+
+Create a component that opens a modal or slide-over with theme choices:
+
+Dark
+
+Light
+
+Midnight Blue
+
+Purple Neon
+
+Minimal Grey
+
+Store theme preference in Firestore under the user’s doc.
+
+🔹 AUTHENTICATION PAGES
+
+Pages needed:
+
+/login
+
+/signup
+
+Keep the design futuristic and minimal.
+
+🔹 DASHBOARD PAGE (after login)
+
+Should include:
+
+Sidebar on the left (Subjects, Home, Progress)
+
+Main area with:
+
+“Add Subject” button
+
+Grid/list of subjects
+
+Each subject card opens its subject workspace
+
+🔹 SUBJECT WORKSPACE PAGE
+
+Inside each subject page:
+
+Left side:
+A note editor (simple textarea or rich text component)
+Ability to save notes to Firestore
+
+Right side: AI tools section with buttons:
+
+“Explain my notes”
+
+“Summarise my notes”
+
+“Generate a quiz”
+
+“Ask me questions”
+
+File uploader to upload images → send to Firebase Storage → pass image to Gemini OCR → save extracted text as a note or append to notes.
+
+🔹 BACKEND LOGIC
+
+Set up:
+
+Firestore collections:
+
+users/{userId}
+
+users/{userId}/subjects
+
+users/{userId}/subjects/{subjectId}/notes
+
+Subject creation page should auto create a subject doc with:
+
+name
+
+createdAt
+
+lastEdited
+
+🔹 AI LOGIC (Gemini)
+
+Create helper functions for:
+
+explainNotes(text)
+
+summariseNotes(text)
+
+generateQuiz(text) (return multiple choice questions)
+
+tutorQuestions(text) (ask the user questions one by one)
+
+extractTextFromImage(imageFile)
+
+🔹 FINISHING TOUCHES
+
+Make sure everything is modular and clean.
+
+Add placeholder profile picture.
+
+Add protected routes so only logged-in users can access dashboard or subjects.
+
+Add loading states + clean animations.
+
+Build the full starter project with all pages, components and placeholder logic wired together so it runs immediately.
