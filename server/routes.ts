@@ -1,15 +1,101 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import {
+  explainNotes,
+  summarizeNotes,
+  generateQuiz,
+  generateTutorQuestions,
+  extractTextFromImage,
+} from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // AI Routes - all require text in request body
+  
+  app.post("/api/ai/explain", async (req, res) => {
+    try {
+      const { text } = req.body;
+      
+      if (!text || typeof text !== "string") {
+        return res.status(400).json({ message: "Text is required" });
+      }
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      const result = await explainNotes(text);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Explain error:", error);
+      res.status(500).json({ message: error.message || "Failed to explain notes" });
+    }
+  });
+
+  app.post("/api/ai/summarize", async (req, res) => {
+    try {
+      const { text } = req.body;
+      
+      if (!text || typeof text !== "string") {
+        return res.status(400).json({ message: "Text is required" });
+      }
+
+      const result = await summarizeNotes(text);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Summarize error:", error);
+      res.status(500).json({ message: error.message || "Failed to summarize notes" });
+    }
+  });
+
+  app.post("/api/ai/quiz", async (req, res) => {
+    try {
+      const { text } = req.body;
+      
+      if (!text || typeof text !== "string") {
+        return res.status(400).json({ message: "Text is required" });
+      }
+
+      const result = await generateQuiz(text);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Quiz generation error:", error);
+      res.status(500).json({ message: error.message || "Failed to generate quiz" });
+    }
+  });
+
+  app.post("/api/ai/tutor", async (req, res) => {
+    try {
+      const { text } = req.body;
+      
+      if (!text || typeof text !== "string") {
+        return res.status(400).json({ message: "Text is required" });
+      }
+
+      const result = await generateTutorQuestions(text);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Tutor mode error:", error);
+      res.status(500).json({ message: error.message || "Failed to generate tutor questions" });
+    }
+  });
+
+  app.post("/api/ai/ocr", async (req, res) => {
+    try {
+      const { imageUrl } = req.body;
+      
+      if (!imageUrl || typeof imageUrl !== "string") {
+        return res.status(400).json({ message: "Image URL is required" });
+      }
+
+      const result = await extractTextFromImage(imageUrl);
+      res.json(result);
+    } catch (error: any) {
+      console.error("OCR error:", error);
+      res.status(500).json({ message: error.message || "Failed to extract text from image" });
+    }
+  });
+
+  // Health check
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", timestamp: Date.now() });
+  });
 
   const httpServer = createServer(app);
-
   return httpServer;
 }

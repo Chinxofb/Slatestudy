@@ -1,0 +1,185 @@
+// Gemini AI helper functions
+// Based on javascript_gemini blueprint
+
+import { GoogleGenAI } from "@google/genai";
+
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error("GEMINI_API_KEY environment variable is required");
+}
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+export async function explainNotes(text: string) {
+  const prompt = `You are a helpful tutor. Explain the following study notes in clear, simple terms. Break down complex concepts and provide context where helpful.
+
+Notes:
+${text}
+
+Provide your explanation in a clear, structured format.`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  const explanation = response.text || "Unable to generate explanation.";
+  
+  // Extract key points (simple heuristic)
+  const keyPoints = explanation
+    .split("\n")
+    .filter((line) => line.trim().match(/^[-*•]/) || line.trim().match(/^\d+\./))
+    .map((line) => line.replace(/^[-*•]\s*|\d+\.\s*/,"").trim())
+    .filter((line) => line.length > 10)
+    .slice(0, 5);
+
+  return {
+    explanation,
+    keyPoints,
+  };
+}
+
+export async function summarizeNotes(text: string) {
+  const prompt = `Summarize the following study notes concisely. Extract the main ideas and key takeaways.
+
+Notes:
+${text}
+
+Provide a clear summary and list the main ideas.`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  const fullText = response.text || "Unable to generate summary.";
+  
+  // Split into summary and main ideas
+  const lines = fullText.split("\n").filter((l) => l.trim());
+  const summary = lines.slice(0, 2).join(" ");
+  
+  const mainIdeas = lines
+    .filter((line) => line.trim().match(/^[-*•]/) || line.trim().match(/^\d+\./))
+    .map((line) => line.replace(/^[-*•]\s*|\d+\.\s*/, "").trim())
+    .filter((line) => line.length > 10)
+    .slice(0, 5);
+
+  return {
+    summary,
+    mainIdeas: mainIdeas.length > 0 ? mainIdeas : [fullText],
+  };
+}
+
+export async function generateQuiz(text: string) {
+  const systemPrompt = `You are a quiz generator. Based on the study notes provided, create 3-5 multiple choice questions to test understanding. 
+
+Return your response as valid JSON with this structure:
+{
+  "topic": "brief topic name",
+  "questions": [
+    {
+      "question": "the question text",
+      "options": ["option1", "option2", "option3", "option4"],
+      "correctAnswer": 0,
+      "explanation": "why this answer is correct"
+    }
+  ]
+}`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    config: {
+      systemInstruction: systemPrompt,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "object",
+        properties: {
+          topic: { type: "string" },
+          questions: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                question: { type: "string" },
+                options: {
+                  type: "array",
+                  items: { type: "string" },
+                },
+                correctAnswer: { type: "number" },
+                explanation: { type: "string" },
+              },
+              required: ["question", "options", "correctAnswer"],
+            },
+          },
+        },
+        required: ["topic", "questions"],
+      },
+    },
+    contents: `Generate a quiz for these notes:\n\n${text}`,
+  });
+
+  const rawJson = response.text;
+  if (rawJson) {
+    return JSON.parse(rawJson);
+  }
+
+  throw new Error("Failed to generate quiz");
+}
+
+export async function generateTutorQuestions(text: string) {
+  const prompt = `You are a Socratic tutor. Based on these study notes, ask the student 2-3 thought-provoking questions that will help them think deeper about the material. Don't give answers - guide them to discover insights themselves.
+
+Notes:
+${text}
+
+Provide questions that encourage critical thinking and deeper understanding.`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  const fullText = response.text || "Unable to generate questions.";
+  
+  const followUpQuestions = fullText
+    .split("\n")
+    .filter((line) => line.includes("?"))
+    .map((line) => line.replace(/^[-*•]\s*|\d+\.\s*/, "").trim())
+    .filter((q) => q.length > 10)
+    .slice(0, 3);
+
+  return {
+    message: "Let's explore these questions to deepen your understanding:",
+    followUpQuestions,
+  };
+}
+
+export async function extractTextFromImage(imageUrl: string) {
+  try {
+    // Fetch image from URL
+    const imageResponse = await fetch(imageUrl);
+    const imageBuffer = await imageResponse.arrayBuffer();
+    const imageBase64 = Buffer.from(imageBuffer).toString("base64");
+
+    const contents = [
+      {
+        inlineData: {
+          data: imageBase64,
+          mimeType: "image/jpeg",
+        },
+      },
+      "Extract all text from this image. Provide the text exactly as it appears, maintaining structure and formatting where possible.",
+    ];
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.0-flash-exp",
+      contents: contents,
+    });
+
+    return {
+      text: response.text || "No text found in image",
+    };
+  } catch (error) {
+    console.error("OCR error:", error);
+    throw new Error("Failed to extract text from image");
+  }
+}

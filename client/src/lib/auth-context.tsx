@@ -1,0 +1,122 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import {
+  User,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+} from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { auth, db } from "./firebase";
+import type { UserProfile, Theme } from "@shared/schema";
+
+interface AuthContextType {
+  user: User | null;
+  userProfile: UserProfile | null;
+  loading: boolean;
+  signUp: (email: string, password: string, displayName: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  updateTheme: (theme: Theme) => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Listen to auth state changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setUser(user);
+      
+      if (user) {
+        // Fetch user profile from Firestore
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists()) {
+          setUserProfile(userDoc.data() as UserProfile);
+        }
+      } else {
+        setUserProfile(null);
+      }
+      
+      setLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  const signUp = async (email: string, password: string, displayName: string) => {
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
+
+    // Create user profile in Firestore
+    const profile: UserProfile = {
+      id: user.uid,
+      email: user.email!,
+      displayName,
+      theme: "dark",
+      createdAt: Date.now(),
+      lastLogin: Date.now(),
+    };
+
+    await setDoc(doc(db, "users", user.uid), profile);
+    setUserProfile(profile);
+  };
+
+  const signIn = async (email: string, password: string) => {
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
+
+    // Update last login
+    await setDoc(
+      doc(db, "users", user.uid),
+      { lastLogin: Date.now() },
+      { merge: true }
+    );
+  };
+
+  const signOut = async () => {
+    await firebaseSignOut(auth);
+    setUser(null);
+    setUserProfile(null);
+  };
+
+  const updateTheme = async (theme: Theme) => {
+    if (!user) return;
+
+    await setDoc(
+      doc(db, "users", user.uid),
+      { theme },
+      { merge: true }
+    );
+
+    setUserProfile((prev) => (prev ? { ...prev, theme } : null));
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        userProfile,
+        loading,
+        signUp,
+        signIn,
+        signOut,
+        updateTheme,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

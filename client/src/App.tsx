@@ -1,15 +1,80 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import { AuthProvider } from "@/lib/auth-context";
+import { ThemeProvider } from "@/lib/theme-provider";
+import { ProtectedRoute } from "@/components/protected-route";
+import { AppSidebar } from "@/components/app-sidebar";
+import { Navbar } from "@/components/navbar";
+
+import Login from "@/pages/login";
+import Signup from "@/pages/signup";
+import Dashboard from "@/pages/dashboard";
+import SubjectWorkspace from "@/pages/subject";
+import Progress from "@/pages/progress";
 import NotFound from "@/pages/not-found";
+
+function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const sidebarStyle = {
+    "--sidebar-width": "16rem",
+    "--sidebar-width-icon": "3rem",
+  } as React.CSSProperties;
+
+  return (
+    <SidebarProvider style={sidebarStyle}>
+      <div className="flex h-screen w-full">
+        <AppSidebar />
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <Navbar />
+          <main className="flex-1 overflow-auto">
+            {children}
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
+      {/* Redirect root to dashboard if logged in, otherwise to login */}
+      <Route path="/">
+        <Redirect to="/dashboard" />
+      </Route>
+
+      {/* Auth pages */}
+      <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
+
+      {/* Protected pages with layout */}
+      <Route path="/dashboard">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Dashboard />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/subject/:id">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <SubjectWorkspace />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/progress">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Progress />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
@@ -20,8 +85,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Router />
+        <AuthProvider>
+          <ThemeProvider>
+            <Toaster />
+            <Router />
+          </ThemeProvider>
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

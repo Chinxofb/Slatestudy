@@ -1,0 +1,417 @@
+import { useState, useEffect, useCallback } from "react";
+import { useParams, useLocation } from "wouter";
+import { useAuth } from "@/lib/auth-context";
+import { db, storage as firebaseStorage } from "@/lib/firebase";
+import { collection, query, onSnapshot, addDoc, updateDoc, doc, getDoc, setDoc } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import type { Subject, Note } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Save, Lightbulb, FileText, HelpCircle, MessageSquare, Upload, Loader2, Sparkles, Check } from "lucide-react";
+import { Link } from "wouter";
+import { AIResultsPanel } from "@/components/ai-results-panel";
+import { ImageUploader } from "@/components/image-uploader";
+import { apiRequest } from "@/lib/queryClient";
+
+export default function SubjectWorkspace() {
+  const params = useParams();
+  const subjectId = params.id;
+  const [, setLocation] = useLocation();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [subject, setSubject] = useState<Subject | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [noteContent, setNoteContent] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState<number | null>(null);
+
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiResults, setAiResults] = useState<any>(null);
+  const [activeAITool, setActiveAITool] = useState<string | null>(null);
+
+  // Load subject data
+  useEffect(() => {
+    if (!user || !subjectId) return;
+
+    const loadSubject = async () => {
+      const subjectDoc = await getDoc(doc(db, "users", user.uid, "subjects", subjectId));
+      if (subjectDoc.exists()) {
+        setSubject({ id: subjectDoc.id, ...subjectDoc.data() } as Subject);
+      } else {
+        toast({
+          title: "Subject not found",
+          variant: "destructive",
+        });
+        setLocation("/dashboard");
+      }
+    };
+
+    loadSubject();
+  }, [user, subjectId, setLocation, toast]);
+
+  // Load or create note
+  useEffect(() => {
+    if (!user || !subjectId) return;
+
+    const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", "main");
+    
+    const loadNote = async () => {
+      const noteDoc = await getDoc(noteRef);
+      if (noteDoc.exists()) {
+        const noteData = { id: noteDoc.id, ...noteDoc.data() } as Note;
+        setNote(noteData);
+        setNoteContent(noteData.content);
+      } else {
+        // Create initial empty note
+        const newNote: Omit<Note, "id"> = {
+          subjectId,
+          userId: user.uid,
+          content: "",
+          createdAt: Date.now(),
+          lastEdited: Date.now(),
+        };
+        await setDoc(noteRef, newNote);
+        setNote({ id: "main", ...newNote });
+        setNoteContent("");
+      }
+      setLoading(false);
+    };
+
+    loadNote();
+  }, [user, subjectId]);
+
+  // Auto-save note
+  const saveNote = useCallback(async () => {
+    if (!user || !subjectId || !note) return;
+
+    setSaving(true);
+    try {
+      const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", "main");
+      await updateDoc(noteRef, {
+        content: noteContent,
+        lastEdited: Date.now(),
+      });
+
+      // Update subject's lastEdited
+      await updateDoc(doc(db, "users", user.uid, "subjects", subjectId), {
+        lastEdited: Date.now(),
+      });
+
+      setLastSaved(Date.now());
+    } catch (error) {
+      console.error("Failed to save note:", error);
+    } finally {
+      setSaving(false);
+    }
+  }, [user, subjectId, note, noteContent]);
+
+  // AI Tool Handlers
+  const handleExplainNotes = async () => {
+    if (!noteContent.trim()) {
+      toast({
+        title: "No content to explain",
+        description: "Please write some notes first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setActiveAITool("explain");
+    setAiLoading(true);
+    try {
+      const result = await apiRequest("POST", "/api/ai/explain", { text: noteContent });
+      setAiResults(result);
+    } catch (error: any) {
+      toast({
+        title: "AI explanation failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleSummarizeNotes = async () => {
+    if (!noteContent.trim()) {
+      toast({
+        title: "No content to summarize",
+        description: "Please write some notes first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setActiveAITool("summarize");
+    setAiLoading(true);
+    try {
+      const result = await apiRequest("POST", "/api/ai/summarize", { text: noteContent });
+      setAiResults(result);
+    } catch (error: any) {
+      toast({
+        title: "AI summary failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleGenerateQuiz = async () => {
+    if (!noteContent.trim()) {
+      toast({
+        title: "No content for quiz",
+        description: "Please write some notes first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setActiveAITool("quiz");
+    setAiLoading(true);
+    try {
+      const result = await apiRequest("POST", "/api/ai/quiz", { text: noteContent });
+      setAiResults(result);
+    } catch (error: any) {
+      toast({
+        title: "Quiz generation failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleTutorMode = async () => {
+    if (!noteContent.trim()) {
+      toast({
+        title: "No content for tutoring",
+        description: "Please write some notes first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setActiveAITool("tutor");
+    setAiLoading(true);
+    try {
+      const result = await apiRequest("POST", "/api/ai/tutor", { text: noteContent });
+      setAiResults(result);
+    } catch (error: any) {
+      toast({
+        title: "Tutor mode failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleImageUpload = async (file: File) => {
+    if (!user || !subjectId) return;
+
+    setAiLoading(true);
+    setActiveAITool("ocr");
+    
+    try {
+      // Upload to Firebase Storage
+      const storageRef = ref(firebaseStorage, `images/${user.uid}/${Date.now()}_${file.name}`);
+      await uploadBytes(storageRef, file);
+      const imageUrl = await getDownloadURL(storageRef);
+
+      // Send to backend for OCR
+      const result = await apiRequest("POST", "/api/ai/ocr", { imageUrl });
+      
+      // Append extracted text to notes
+      if (result.text) {
+        setNoteContent((prev) => prev + "\n\n" + result.text);
+        toast({
+          title: "Text extracted!",
+          description: "The extracted text has been added to your notes.",
+        });
+      }
+      
+      setAiResults(result);
+    } catch (error: any) {
+      toast({
+        title: "OCR failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex h-full">
+        <div className="flex-1 p-6">
+          <Skeleton className="h-10 w-64 mb-6" />
+          <Skeleton className="h-96 w-full" />
+        </div>
+        <div className="w-80 p-6 border-l">
+          <Skeleton className="h-full" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full overflow-hidden">
+      {/* Left Side - Note Editor */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur">
+          <div className="flex items-center gap-3">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="icon" data-testid="button-back-to-dashboard">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-xl font-semibold">{subject?.name}</h1>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                {saving ? (
+                  <>
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : lastSaved ? (
+                  <>
+                    <Check className="w-3 h-3" />
+                    <span>All changes saved</span>
+                  </>
+                ) : (
+                  <span>Ready</span>
+                )}
+              </div>
+            </div>
+          </div>
+          <Button onClick={saveNote} disabled={saving} data-testid="button-save-note">
+            <Save className="w-4 h-4" />
+            Save
+          </Button>
+        </div>
+
+        {/* Note Editor */}
+        <div className="flex-1 p-6 overflow-auto">
+          <Textarea
+            value={noteContent}
+            onChange={(e) => setNoteContent(e.target.value)}
+            onBlur={saveNote}
+            placeholder="Start taking notes... Your work will be auto-saved."
+            className="min-h-full resize-none border-0 focus-visible:ring-0 text-base leading-relaxed"
+            data-testid="textarea-note-content"
+          />
+        </div>
+      </div>
+
+      {/* Right Side - AI Tools */}
+      <div className="w-96 border-l bg-card/30 flex flex-col overflow-hidden">
+        <div className="p-4 border-b">
+          <h2 className="font-semibold flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-primary" />
+            AI Study Tools
+          </h2>
+          <p className="text-xs text-muted-foreground mt-1">
+            Enhance your learning with AI
+          </p>
+        </div>
+
+        <div className="flex-1 overflow-auto p-4 space-y-3">
+          {/* AI Action Buttons */}
+          <div className="space-y-2">
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={handleExplainNotes}
+              disabled={aiLoading || !noteContent.trim()}
+              data-testid="button-explain-notes"
+            >
+              {aiLoading && activeAITool === "explain" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Lightbulb className="w-4 h-4" />
+              )}
+              Explain My Notes
+            </Button>
+
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={handleSummarizeNotes}
+              disabled={aiLoading || !noteContent.trim()}
+              data-testid="button-summarize-notes"
+            >
+              {aiLoading && activeAITool === "summarize" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileText className="w-4 h-4" />
+              )}
+              Summarize My Notes
+            </Button>
+
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={handleGenerateQuiz}
+              disabled={aiLoading || !noteContent.trim()}
+              data-testid="button-generate-quiz"
+            >
+              {aiLoading && activeAITool === "quiz" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <HelpCircle className="w-4 h-4" />
+              )}
+              Generate Quiz
+            </Button>
+
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              onClick={handleTutorMode}
+              disabled={aiLoading || !noteContent.trim()}
+              data-testid="button-tutor-mode"
+            >
+              {aiLoading && activeAITool === "tutor" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <MessageSquare className="w-4 h-4" />
+              )}
+              Ask Me Questions
+            </Button>
+          </div>
+
+          <Separator />
+
+          {/* Image Upload */}
+          <ImageUploader
+            onUpload={handleImageUpload}
+            loading={aiLoading && activeAITool === "ocr"}
+          />
+
+          <Separator />
+
+          {/* AI Results */}
+          {aiResults && (
+            <AIResultsPanel
+              type={activeAITool!}
+              data={aiResults}
+              onClose={() => setAiResults(null)}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

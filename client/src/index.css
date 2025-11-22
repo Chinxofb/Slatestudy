@@ -165,6 +165,120 @@
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
+/* Midnight Blue Theme */
+.midnight {
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+  --background: 212 100% 8%;
+  --foreground: 189 100% 90%;
+  --border: 212 40% 18%;
+  --card: 212 60% 12%;
+  --card-foreground: 189 100% 88%;
+  --card-border: 212 50% 16%;
+  --sidebar: 212 70% 10%;
+  --sidebar-foreground: 189 80% 85%;
+  --sidebar-border: 212 50% 15%;
+  --sidebar-primary: 189 94% 43%;
+  --sidebar-primary-foreground: 212 100% 10%;
+  --sidebar-accent: 212 50% 18%;
+  --sidebar-accent-foreground: 189 90% 82%;
+  --sidebar-ring: 189 94% 43%;
+  --popover: 212 60% 14%;
+  --popover-foreground: 189 90% 82%;
+  --popover-border: 212 50% 20%;
+  --primary: 189 94% 43%;
+  --primary-foreground: 212 100% 10%;
+  --secondary: 212 40% 22%;
+  --secondary-foreground: 189 80% 80%;
+  --muted: 212 40% 24%;
+  --muted-foreground: 189 30% 60%;
+  --accent: 212 50% 20%;
+  --accent-foreground: 189 90% 78%;
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 212 40% 28%;
+  --ring: 189 94% 43%;
+}
+
+/* Purple Neon Theme */
+.neon {
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+  --opaque-button-border-intensity: 9;
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+  --background: 275 100% 8%;
+  --foreground: 300 100% 95%;
+  --border: 275 50% 20%;
+  --card: 275 70% 12%;
+  --card-foreground: 300 100% 92%;
+  --card-border: 275 60% 16%;
+  --sidebar: 275 80% 10%;
+  --sidebar-foreground: 300 80% 88%;
+  --sidebar-border: 275 60% 15%;
+  --sidebar-primary: 300 89% 58%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 275 60% 20%;
+  --sidebar-accent-foreground: 300 70% 85%;
+  --sidebar-ring: 300 89% 58%;
+  --popover: 275 70% 14%;
+  --popover-foreground: 300 80% 85%;
+  --popover-border: 275 55% 22%;
+  --primary: 300 89% 58%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 275 45% 25%;
+  --secondary-foreground: 300 70% 82%;
+  --muted: 275 45% 28%;
+  --muted-foreground: 300 20% 62%;
+  --accent: 275 55% 22%;
+  --accent-foreground: 300 80% 80%;
+  --destructive: 340 75% 55%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 275 40% 32%;
+  --ring: 300 89% 58%;
+}
+
+/* Minimal Grey Theme */
+.minimal {
+  --button-outline: rgba(0,0,0, .10);
+  --badge-outline: rgba(0,0,0, .05);
+  --opaque-button-border-intensity: -8;
+  --elevate-1: rgba(0,0,0, .03);
+  --elevate-2: rgba(0,0,0, .08);
+  --background: 0 0% 98%;
+  --foreground: 0 0% 12%;
+  --border: 0 0% 88%;
+  --card: 0 0% 96%;
+  --card-foreground: 0 0% 14%;
+  --card-border: 0 0% 90%;
+  --sidebar: 0 0% 94%;
+  --sidebar-foreground: 0 0% 16%;
+  --sidebar-border: 0 0% 86%;
+  --sidebar-primary: 0 0% 35%;
+  --sidebar-primary-foreground: 0 0% 98%;
+  --sidebar-accent: 0 0% 84%;
+  --sidebar-accent-foreground: 0 0% 20%;
+  --sidebar-ring: 0 0% 35%;
+  --popover: 0 0% 92%;
+  --popover-foreground: 0 0% 18%;
+  --popover-border: 0 0% 84%;
+  --primary: 0 0% 35%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 0 0% 82%;
+  --secondary-foreground: 0 0% 22%;
+  --muted: 0 0% 86%;
+  --muted-foreground: 0 0% 40%;
+  --accent: 0 0% 88%;
+  --accent-foreground: 0 0% 24%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 98%;
+  --input: 0 0% 72%;
+  --ring: 0 0% 35%;
+}
+
 @layer base {
   * {
     @apply border-border;
