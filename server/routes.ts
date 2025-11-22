@@ -6,6 +6,7 @@ import {
   generateQuiz,
   generateTutorQuestions,
   extractTextFromImage,
+  processCustomRequest,
   gradeQuizAttempt,
   chat,
   homeworkHelp,
@@ -93,6 +94,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("OCR error:", error);
       res.status(500).json({ message: error.message || "Failed to extract text from image" });
+    }
+  });
+
+  app.post("/api/ai/custom-request", async (req, res) => {
+    try {
+      const { text, request } = req.body;
+      
+      if (!text || typeof text !== "string" || !request || typeof request !== "string") {
+        return res.status(400).json({ message: "Text and request are required" });
+      }
+
+      const result = await processCustomRequest(text, request);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Custom request error:", error);
+      res.status(500).json({ message: error.message || "Failed to process custom request" });
     }
   });
 

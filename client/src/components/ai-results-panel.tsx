@@ -9,9 +9,10 @@ interface AIResultsPanelProps {
   type: string;
   data: any;
   onClose: () => void;
+  onApplyEdit?: (content: string) => void;
 }
 
-export function AIResultsPanel({ type, data, onClose }: AIResultsPanelProps) {
+export function AIResultsPanel({ type, data, onClose, onApplyEdit }: AIResultsPanelProps) {
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
 
   const renderExplanation = () => (
@@ -159,6 +160,61 @@ export function AIResultsPanel({ type, data, onClose }: AIResultsPanelProps) {
     </div>
   );
 
+  const renderCustomRequest = () => (
+    <div className="space-y-4">
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium mb-2">AI Response:</p>
+          <div className="prose prose-sm dark:prose-invert max-w-none p-3 rounded-md bg-muted/50">
+            <p className="text-sm leading-relaxed">{data.message}</p>
+          </div>
+        </div>
+        
+        {data.suggestion && (
+          <div>
+            <p className="text-xs text-muted-foreground mb-1">Note:</p>
+            <p className="text-xs text-muted-foreground italic">{data.suggestion}</p>
+          </div>
+        )}
+      </div>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <p className="text-sm font-medium">Updated Notes:</p>
+        <div className="p-4 rounded-md bg-muted/50 max-h-48 overflow-y-auto">
+          <p className="text-sm whitespace-pre-wrap leading-relaxed font-mono text-xs">
+            {data.editedContent}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex gap-2">
+        <Button
+          onClick={() => {
+            if (onApplyEdit) {
+              onApplyEdit(data.editedContent);
+            }
+            onClose();
+          }}
+          className="flex-1"
+          data-testid="button-apply-edit"
+        >
+          <Check className="w-4 h-4 mr-2" />
+          Apply Edit
+        </Button>
+        <Button
+          onClick={onClose}
+          variant="outline"
+          className="flex-1"
+          data-testid="button-reject-edit"
+        >
+          Reject
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
     <Card className="border-primary/20 bg-card">
       <CardHeader className="pb-3">
@@ -170,6 +226,7 @@ export function AIResultsPanel({ type, data, onClose }: AIResultsPanelProps) {
               {type === "quiz" && "AI Quiz"}
               {type === "tutor" && "AI Tutor"}
               {type === "ocr" && "Text Recognition"}
+              {type === "custom" && "AI Edit Suggestion"}
             </CardTitle>
             <CardDescription className="text-xs mt-1">
               {type === "explain" && "Understanding your notes in depth"}
@@ -177,6 +234,7 @@ export function AIResultsPanel({ type, data, onClose }: AIResultsPanelProps) {
               {type === "quiz" && "Test your knowledge"}
               {type === "tutor" && "Practice with guided questions"}
               {type === "ocr" && "Text extracted from your image"}
+              {type === "custom" && "Review and apply AI-suggested edits"}
             </CardDescription>
           </div>
           <Button
@@ -196,6 +254,7 @@ export function AIResultsPanel({ type, data, onClose }: AIResultsPanelProps) {
         {type === "quiz" && renderQuiz()}
         {type === "tutor" && renderTutor()}
         {type === "ocr" && renderOCR()}
+        {type === "custom" && renderCustomRequest()}
       </CardContent>
     </Card>
   );

@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Save, Lightbulb, FileText, HelpCircle, MessageSquare, Upload, Loader2, Sparkles, Check } from "lucide-react";
+import { ArrowLeft, Save, Lightbulb, FileText, HelpCircle, MessageSquare, Upload, Loader2, Sparkles, Check, Wand2 } from "lucide-react";
 import { Link } from "wouter";
 import { AIResultsPanel } from "@/components/ai-results-panel";
 import { ImageUploader } from "@/components/image-uploader";
@@ -40,6 +40,7 @@ export default function SubjectWorkspace() {
   const [aiResults, setAiResults] = useState<any>(null);
   const [activeAITool, setActiveAITool] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"notes" | "quizzes">("notes");
+  const [customRequest, setCustomRequest] = useState("");
 
   // Load subject data
   useEffect(() => {
@@ -312,6 +313,47 @@ export default function SubjectWorkspace() {
     }
   };
 
+  const handleCustomRequest = async () => {
+    if (!noteContent.trim()) {
+      toast({
+        title: "No content",
+        description: "Please write some notes first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!customRequest.trim()) {
+      toast({
+        title: "No request",
+        description: "Please enter a request for the AI.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setActiveAITool("custom");
+    setAiLoading(true);
+    try {
+      console.log("📝 Sending custom request:", customRequest);
+      const response = await apiRequest("POST", "/api/ai/custom-request", {
+        text: noteContent,
+        request: customRequest,
+      });
+      const result = await response.json();
+      console.log("✅ Custom request result:", result);
+      setAiResults(result);
+    } catch (error: any) {
+      toast({
+        title: "Request failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
   // Topic management handlers
   const handleCreateTopic = async (topicName: string) => {
     if (!user || !subjectId) return;
@@ -563,12 +605,52 @@ export default function SubjectWorkspace() {
 
           <Separator />
 
+          {/* Custom Request Input */}
+          <div className="space-y-3">
+            <label className="text-sm font-medium">Custom AI Request</label>
+            <p className="text-xs text-muted-foreground">
+              Ask the AI to edit, correct, or improve your notes
+            </p>
+            <Textarea
+              value={customRequest}
+              onChange={(e) => setCustomRequest(e.target.value)}
+              placeholder="e.g., 'Correct punctuation', 'Fix grammar', 'Add more examples'..."
+              className="min-h-[80px] resize-none"
+              data-testid="textarea-custom-request"
+            />
+            <Button
+              onClick={handleCustomRequest}
+              disabled={aiLoading || !noteContent.trim() || !customRequest.trim()}
+              className="w-full"
+              data-testid="button-custom-request"
+            >
+              {aiLoading && activeAITool === "custom" ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Wand2 className="w-4 h-4 mr-2" />
+              )}
+              Process Request
+            </Button>
+          </div>
+
+          <Separator />
+
           {/* AI Results */}
           {aiResults && (
             <AIResultsPanel
               type={activeAITool!}
               data={aiResults}
-              onClose={() => setAiResults(null)}
+              onClose={() => {
+                setAiResults(null);
+                setCustomRequest("");
+              }}
+              onApplyEdit={(content) => {
+                setNoteContent(content);
+                toast({
+                  title: "Edit applied!",
+                  description: "Your notes have been updated.",
+                });
+              }}
             />
           )}
         </div>

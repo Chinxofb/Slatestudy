@@ -193,6 +193,54 @@ export async function extractTextFromImage(imageUrl: string) {
   }
 }
 
+export async function processCustomRequest(text: string, request: string) {
+  const prompt = `You are a helpful AI assistant that can edit and improve study notes. The user has requested the following:
+
+User Request: ${request}
+
+Here are the current notes:
+${text}
+
+Please provide:
+1. A brief response explaining what you did or found
+2. The edited/improved version of the notes (if applicable)
+
+Format your response as JSON with this structure:
+{
+  "message": "Brief explanation of what was done",
+  "editedContent": "The improved/edited notes (or original if no edits needed)",
+  "suggestion": "Any additional suggestion or observation"
+}`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "object",
+        properties: {
+          message: { type: "string" },
+          editedContent: { type: "string" },
+          suggestion: { type: "string" },
+        },
+        required: ["message", "editedContent"],
+      },
+    },
+    contents: prompt,
+  });
+
+  const rawJson = response.text;
+  console.log("✅ Custom request response:", rawJson ? rawJson.substring(0, 100) : "empty");
+  
+  if (rawJson) {
+    const parsed = JSON.parse(rawJson);
+    console.log("✅ Custom request result to send:", parsed);
+    return parsed;
+  }
+
+  throw new Error("Failed to process custom request");
+}
+
 export async function chat(message: string) {
   const prompt = `You are a helpful AI tutor. Answer the student's question clearly and concisely. If they ask about study topics, explain them well. Be encouraging and supportive.
 
