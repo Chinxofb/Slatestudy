@@ -23,12 +23,6 @@ const menuItems = [
     testId: "link-home",
   },
   {
-    title: "Subjects",
-    url: "/dashboard",
-    icon: BookOpen,
-    testId: "link-subjects",
-  },
-  {
     title: "Progress",
     url: "/progress",
     icon: TrendingUp,
