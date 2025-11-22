@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
-import { collection, query, onSnapshot, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, query, onSnapshot, addDoc, deleteDoc, doc } from "firebase/firestore";
 import type { Subject } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,11 +11,55 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, BookOpen, Clock, FileText, Trash2, Edit, Sparkles, Loader2 } from "lucide-react";
+import { Plus, BookOpen, Clock, FileText, Trash2, Sparkles, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
+import { HomeDashboard } from "@/components/home-dashboard";
 
 export default function Dashboard() {
+  const { user, userProfile } = useAuth();
+  const [activeTab, setActiveTab] = useState<"home" | "subjects">("home");
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Tab Navigation */}
+      <div className="border-b flex gap-0">
+        <button
+          onClick={() => setActiveTab("home")}
+          className={`flex-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "home"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-home"
+        >
+          Home
+        </button>
+        <button
+          onClick={() => setActiveTab("subjects")}
+          className={`flex-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "subjects"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-subjects"
+        >
+          Subjects
+        </button>
+      </div>
+
+      {/* Tab Content */}
+      <div className="flex-1 overflow-auto">
+        {activeTab === "home" && user && userProfile && (
+          <HomeDashboard userProfile={userProfile} userId={user.uid} />
+        )}
+        {activeTab === "subjects" && <SubjectsTab />}
+      </div>
+    </div>
+  );
+}
+
+function SubjectsTab() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -28,7 +72,6 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user) return;
 
-    // Set loading to false after 2 seconds even if Firestore fails
     const loadingTimeout = setTimeout(() => {
       setLoading(false);
     }, 2000);
@@ -41,8 +84,7 @@ export default function Dashboard() {
         snapshot.forEach((doc) => {
           subjectsData.push({ id: doc.id, ...doc.data() } as Subject);
         });
-        
-        // Sort by last edited (most recent first)
+
         subjectsData.sort((a, b) => b.lastEdited - a.lastEdited);
         setSubjects(subjectsData);
         setLoading(false);
@@ -50,7 +92,6 @@ export default function Dashboard() {
       },
       (error) => {
         console.error("Error loading subjects:", error);
-        // Still render the page even if Firestore fails
         setLoading(false);
         clearTimeout(loadingTimeout);
       }
@@ -75,7 +116,6 @@ export default function Dashboard() {
         noteCount: 0,
       };
 
-      // Only include description if it's not empty
       if (newSubject.description.trim()) {
         subjectData.description = newSubject.description.trim();
       }
@@ -131,92 +171,6 @@ export default function Dashboard() {
             <Skeleton key={i} className="h-48" />
           ))}
         </div>
-      </div>
-    );
-  }
-
-  if (subjects.length === 0 && !loading) {
-    return (
-      <div className="p-6 space-y-6">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">My Subjects</h1>
-          <p className="text-muted-foreground">
-            Organize your study materials and harness AI-powered learning
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center min-h-96">
-          <Card className="w-full max-w-md border-dashed">
-            <CardHeader>
-              <CardTitle className="text-center">No Subjects Yet</CardTitle>
-              <CardDescription className="text-center">
-                Create your first subject to get started with AI-powered studying
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <Button onClick={() => setShowCreateDialog(true)} className="w-full">
-                <Plus className="w-4 h-4" />
-                Create Your First Subject
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-
-        {showCreateDialog && (
-          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create New Subject</DialogTitle>
-                <DialogDescription>
-                  Add a new subject to organize your study notes
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="subject-name">Subject Name</Label>
-                  <Input
-                    id="subject-name"
-                    placeholder="e.g., Biology, History, Math"
-                    value={newSubject.name}
-                    onChange={(e) =>
-                      setNewSubject({ ...newSubject, name: e.target.value })
-                    }
-                    data-testid="input-subject-name"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="subject-description">Description (optional)</Label>
-                  <Textarea
-                    id="subject-description"
-                    placeholder="What's this subject about?"
-                    value={newSubject.description}
-                    onChange={(e) =>
-                      setNewSubject({ ...newSubject, description: e.target.value })
-                    }
-                    className="resize-none"
-                    data-testid="textarea-subject-description"
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowCreateDialog(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleCreateSubject}
-                  disabled={creating || !newSubject.name.trim()}
-                  data-testid="button-create-subject"
-                >
-                  {creating && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Create Subject
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        )}
       </div>
     );
   }
@@ -360,7 +314,14 @@ export default function Dashboard() {
               disabled={creating || !newSubject.name.trim()}
               data-testid="button-confirm-create-subject"
             >
-              {creating ? "Creating..." : "Create Subject"}
+              {creating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create Subject"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

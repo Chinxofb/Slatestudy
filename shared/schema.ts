@@ -15,6 +15,8 @@ export interface UserProfile {
   theme: Theme;
   createdAt: number;
   lastLogin: number;
+  loginStreak: number;
+  lastLoginDate: string; // ISO date string for easier comparison
 }
 
 // Subject data stored in Firestore: users/{userId}/subjects/{subjectId}
