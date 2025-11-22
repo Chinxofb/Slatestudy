@@ -95,11 +95,7 @@ function Router() {
         </ProtectedRoute>
       </Route>
 
-      <Route path="/flip-clock">
-        <ProtectedRoute>
-          <FlipClock />
-        </ProtectedRoute>
-      </Route>
+      <Route path="/flip-clock" component={FlipClock} />
 
       <Route path="/profile">
         <ProtectedRoute>

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
 
 export default function TimeManagement() {
   const [activeTab, setActiveTab] = useState<"clock">("clock");
@@ -50,7 +49,6 @@ export default function TimeManagement() {
                 Open a full-screen flip clock to help you manage your study time and avoid checking your phone too frequently.
               </p>
               <Button onClick={handleOpenClock} data-testid="button-open-flip-clock">
-                <ExternalLink className="w-4 h-4" />
                 Open Flip Clock
               </Button>
             </CardContent>
