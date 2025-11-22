@@ -8,6 +8,9 @@ import {
   extractTextFromImage,
   gradeQuizAttempt,
   chat,
+  homeworkHelp,
+  tutorHelp,
+  essayHelp,
 } from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -122,6 +125,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Chat error:", error);
       res.status(500).json({ message: error.message || "Failed to process chat message" });
+    }
+  });
+
+  app.post("/api/ai/homework-help", async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message || typeof message !== "string") {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      const result = await homeworkHelp(message);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Homework help error:", error);
+      res.status(500).json({ message: error.message || "Failed to process homework help request" });
+    }
+  });
+
+  app.post("/api/ai/tutor-help", async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message || typeof message !== "string") {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      const result = await tutorHelp(message);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Tutor help error:", error);
+      res.status(500).json({ message: error.message || "Failed to process tutor help request" });
+    }
+  });
+
+  app.post("/api/ai/essay-help", async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message || typeof message !== "string") {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      const result = await essayHelp(message);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Essay help error:", error);
+      res.status(500).json({ message: error.message || "Failed to process essay help request" });
     }
   });
 

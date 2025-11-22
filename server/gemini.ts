@@ -208,6 +208,59 @@ Student's question: ${message}`;
   };
 }
 
+export async function homeworkHelp(message: string) {
+  const prompt = `You are an expert homework helper. Help the student solve or understand their homework problems. 
+Break down the solution step by step, explain the concepts involved, and guide them toward the answer without simply giving them the answer.
+Be patient, encouraging, and educational.
+
+Student's homework question: ${message}`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  return {
+    response: response.text || "Unable to generate response. Please try again.",
+  };
+}
+
+export async function tutorHelp(message: string) {
+  const prompt = `You are an experienced tutor. The student is asking for help learning or understanding something new.
+Explain concepts clearly, provide examples, and ask follow-up questions to gauge understanding.
+Adapt your explanation to their level and be encouraging throughout.
+
+Student's learning question: ${message}`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  return {
+    response: response.text || "Unable to generate response. Please try again.",
+  };
+}
+
+export async function essayHelp(message: string) {
+  const prompt = `You are an experienced writing coach and essay evaluator. 
+Help the student improve their writing by providing constructive feedback, suggestions for clarity, structure, and grammar.
+Be supportive while helping them understand how to write better essays.
+If they share an essay, provide specific feedback on thesis, organization, arguments, and writing quality.
+If they ask for help writing, guide them through the process.
+
+Student's writing request: ${message}`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  return {
+    response: response.text || "Unable to generate response. Please try again.",
+  };
+}
+
 export async function gradeQuizAttempt(
   questions: any[],
   userAnswers: number[],

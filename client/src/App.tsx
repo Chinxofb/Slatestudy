@@ -21,6 +21,7 @@ import FlipClock from "@/pages/flip-clock";
 import FlipTimer from "@/pages/flip-timer";
 import FlipAlarm from "@/pages/flip-alarm";
 import AIChat from "@/pages/ai-chat";
+import AIHelp from "@/pages/ai-help";
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
@@ -102,6 +103,14 @@ function Router() {
         <ProtectedRoute>
           <DashboardLayout>
             <AIChat />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/ai-help">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <AIHelp />
           </DashboardLayout>
         </ProtectedRoute>
       </Route>

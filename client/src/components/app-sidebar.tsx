@@ -1,4 +1,4 @@
-import { Home, BookOpen, TrendingUp, Lightbulb, Clock, MessageSquare } from "lucide-react";
+import { Home, BookOpen, TrendingUp, Lightbulb, Clock, MessageSquare, HelpCircle } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -43,6 +43,12 @@ const menuItems = [
     url: "/ai-chat",
     icon: MessageSquare,
     testId: "link-ai-chat",
+  },
+  {
+    title: "AI Help",
+    url: "/ai-help",
+    icon: HelpCircle,
+    testId: "link-ai-help",
   },
 ];
 
