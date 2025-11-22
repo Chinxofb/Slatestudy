@@ -128,7 +128,8 @@ export default function SubjectWorkspace() {
     setAiLoading(true);
     try {
       console.log("📝 Sending notes to AI Explain:", noteContent);
-      const result = await apiRequest("POST", "/api/ai/explain", { text: noteContent });
+      const response = await apiRequest("POST", "/api/ai/explain", { text: noteContent });
+      const result = await response.json();
       console.log("✅ AI Explanation Result:", result);
       setAiResults(result);
     } catch (error: any) {
@@ -156,7 +157,8 @@ export default function SubjectWorkspace() {
     setAiLoading(true);
     try {
       console.log("📝 Sending notes to AI Summarize:", noteContent);
-      const result = await apiRequest("POST", "/api/ai/summarize", { text: noteContent });
+      const response = await apiRequest("POST", "/api/ai/summarize", { text: noteContent });
+      const result = await response.json();
       console.log("✅ AI Summary Result:", result);
       setAiResults(result);
     } catch (error: any) {
@@ -184,7 +186,8 @@ export default function SubjectWorkspace() {
     setAiLoading(true);
     try {
       console.log("📝 Sending notes to AI Quiz:", noteContent);
-      const result = await apiRequest("POST", "/api/ai/quiz", { text: noteContent }) as any;
+      const response = await apiRequest("POST", "/api/ai/quiz", { text: noteContent });
+      const result = await response.json();
       console.log("✅ AI Quiz Result:", result);
       
       // Save quiz to Firestore
@@ -233,7 +236,8 @@ export default function SubjectWorkspace() {
     setActiveAITool("tutor");
     setAiLoading(true);
     try {
-      const result = await apiRequest("POST", "/api/ai/tutor", { text: noteContent });
+      const response = await apiRequest("POST", "/api/ai/tutor", { text: noteContent });
+      const result = await response.json();
       setAiResults(result);
     } catch (error: any) {
       toast({
@@ -259,7 +263,8 @@ export default function SubjectWorkspace() {
       const imageUrl = await getDownloadURL(storageRef);
 
       // Send to backend for OCR
-      const result = await apiRequest("POST", "/api/ai/ocr", { imageUrl });
+      const response = await apiRequest("POST", "/api/ai/ocr", { imageUrl });
+      const result = await response.json();
       
       // Append extracted text to notes
       if (result.text) {
