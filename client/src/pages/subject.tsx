@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 import { db, storage as firebaseStorage } from "@/lib/firebase";
-import { collection, query, onSnapshot, addDoc, updateDoc, doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, query, onSnapshot, addDoc, updateDoc, doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import type { Subject, Note } from "@shared/schema";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { Link } from "wouter";
 import { AIResultsPanel } from "@/components/ai-results-panel";
 import { ImageUploader } from "@/components/image-uploader";
 import { QuizzesTab } from "@/components/quizzes-tab";
+import { NotesTopicSelector } from "@/components/notes-topic-selector";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function SubjectWorkspace() {
@@ -31,6 +32,9 @@ export default function SubjectWorkspace() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<number | null>(null);
+
+  const [topics, setTopics] = useState<{ id: string; name: string }[]>([]);
+  const [activeTopicId, setActiveTopicId] = useState<string>("main");
 
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResults, setAiResults] = useState<any>(null);
@@ -57,11 +61,30 @@ export default function SubjectWorkspace() {
     loadSubject();
   }, [user, subjectId, setLocation, toast]);
 
-  // Load or create note
+  // Load topics
   useEffect(() => {
     if (!user || !subjectId) return;
 
-    const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", "main");
+    const notesRef = collection(db, "users", user.uid, "subjects", subjectId, "notes");
+    const unsubscribe = onSnapshot(notesRef, (snapshot) => {
+      const loadedTopics = snapshot.docs
+        .map((doc) => ({ id: doc.id, name: doc.data().title || doc.id }))
+        .sort((a) => (a.id === "main" ? -1 : 0));
+      
+      setTopics(loadedTopics);
+      if (!loadedTopics.find((t) => t.id === activeTopicId)) {
+        setActiveTopicId(loadedTopics[0]?.id || "main");
+      }
+    });
+
+    return () => unsubscribe();
+  }, [user, subjectId]);
+
+  // Load or create note based on active topic
+  useEffect(() => {
+    if (!user || !subjectId || !activeTopicId) return;
+
+    const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", activeTopicId);
     
     const loadNote = async () => {
       const noteDoc = await getDoc(noteRef);
@@ -70,33 +93,35 @@ export default function SubjectWorkspace() {
         setNote(noteData);
         setNoteContent(noteData.content);
       } else {
-        // Create initial empty note
+        // Create initial empty note for this topic
         const newNote: Omit<Note, "id"> = {
           subjectId,
           userId: user.uid,
           content: "",
+          title: activeTopicId === "main" ? "Main Notes" : activeTopicId,
           createdAt: Date.now(),
           lastEdited: Date.now(),
         };
         await setDoc(noteRef, newNote);
-        setNote({ id: "main", ...newNote });
+        setNote({ id: activeTopicId, ...newNote });
         setNoteContent("");
       }
       setLoading(false);
     };
 
     loadNote();
-  }, [user, subjectId]);
+  }, [user, subjectId, activeTopicId]);
 
   // Auto-save note
   const saveNote = useCallback(async () => {
-    if (!user || !subjectId || !note) return;
+    if (!user || !subjectId || !note || !activeTopicId) return;
 
     setSaving(true);
     try {
-      const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", "main");
+      const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", activeTopicId);
       await updateDoc(noteRef, {
         content: noteContent,
+        title: activeTopicId === "main" ? "Main Notes" : activeTopicId,
         lastEdited: Date.now(),
       });
 
@@ -111,7 +136,7 @@ export default function SubjectWorkspace() {
     } finally {
       setSaving(false);
     }
-  }, [user, subjectId, note, noteContent]);
+  }, [user, subjectId, note, noteContent, activeTopicId]);
 
   // AI Tool Handlers
   const handleExplainNotes = async () => {
@@ -287,6 +312,59 @@ export default function SubjectWorkspace() {
     }
   };
 
+  // Topic management handlers
+  const handleCreateTopic = async (topicName: string) => {
+    if (!user || !subjectId) return;
+
+    try {
+      const newTopicId = topicName.toLowerCase().replace(/\s+/g, "-");
+      const noteRef = doc(db, "users", user.uid, "subjects", subjectId, "notes", newTopicId);
+      
+      const newNote: Omit<Note, "id"> = {
+        subjectId,
+        userId: user.uid,
+        content: "",
+        title: topicName,
+        createdAt: Date.now(),
+        lastEdited: Date.now(),
+      };
+      
+      await setDoc(noteRef, newNote);
+      setActiveTopicId(newTopicId);
+      
+      toast({
+        title: "Topic created",
+        description: `"${topicName}" has been added`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error creating topic",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteTopic = async (topicId: string) => {
+    if (!user || !subjectId) return;
+
+    try {
+      await deleteDoc(doc(db, "users", user.uid, "subjects", subjectId, "notes", topicId));
+      
+      if (activeTopicId === topicId) {
+        setActiveTopicId("main");
+      }
+      
+      toast({
+        title: "Topic deleted",
+      });
+    } catch (error) {
+      toast({
+        title: "Error deleting topic",
+        variant: "destructive",
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex h-full">
@@ -385,8 +463,22 @@ export default function SubjectWorkspace() {
         </div>
       </div>
 
-      {/* Right Side - AI Tools */}
+      {/* Right Side - AI Tools & Topics */}
       <div className="w-96 border-l bg-card/30 flex flex-col overflow-hidden">
+        {/* Topics Section */}
+        {activeTab === "notes" && (
+          <div className="p-4 border-b">
+            <NotesTopicSelector
+              topics={topics}
+              activeTopicId={activeTopicId}
+              onSelectTopic={setActiveTopicId}
+              onCreateTopic={handleCreateTopic}
+              onDeleteTopic={handleDeleteTopic}
+            />
+          </div>
+        )}
+
+        {/* AI Tools Header */}
         <div className="p-4 border-b">
           <h2 className="font-semibold flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-primary" />
