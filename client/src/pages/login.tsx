@@ -1,36 +1,32 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Sparkles } from "lucide-react";
+import { SiGoogle } from "react-icons/si";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { signIn } = useAuth();
+  const { signInWithGoogle } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleSignIn = async () => {
     setLoading(true);
 
     try {
-      await signIn(email, password);
+      await signInWithGoogle();
       toast({
-        title: "Welcome back!",
-        description: "Successfully signed in to your account.",
+        title: "Welcome!",
+        description: "Successfully signed in with Google.",
       });
       setLocation("/dashboard");
     } catch (error: any) {
       toast({
         title: "Sign in failed",
-        description: error.message || "Invalid email or password.",
+        description: error.message || "Failed to sign in with Google.",
         variant: "destructive",
       });
     } finally {
@@ -55,58 +51,24 @@ export default function Login() {
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl">Welcome back</CardTitle>
             <CardDescription>
-              Sign in to your account to continue learning
+              Sign in with Google to continue learning
             </CardDescription>
           </CardHeader>
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  disabled={loading}
-                  data-testid="input-email"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  disabled={loading}
-                  data-testid="input-password"
-                />
-              </div>
-            </CardContent>
-            <CardFooter className="flex flex-col gap-4">
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={loading}
-                data-testid="button-signin"
-              >
-                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                Sign In
-              </Button>
-              <p className="text-sm text-center text-muted-foreground">
-                Don't have an account?{" "}
-                <Link href="/signup">
-                  <span className="text-primary hover:underline font-medium cursor-pointer" data-testid="link-signup">
-                    Sign up
-                  </span>
-                </Link>
-              </p>
-            </CardFooter>
-          </form>
+          <CardContent className="space-y-4">
+            <Button
+              onClick={handleGoogleSignIn}
+              disabled={loading}
+              className="w-full"
+              data-testid="button-google-signin"
+            >
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <SiGoogle className="w-4 h-4" />
+              )}
+              Sign in with Google
+            </Button>
+          </CardContent>
         </Card>
 
         {/* Footer */}

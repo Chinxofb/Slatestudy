@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   User,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   signOut as firebaseSignOut,
   onAuthStateChanged,
 } from "firebase/auth";
@@ -14,8 +14,7 @@ interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
-  signUp: (email: string, password: string, displayName: string) => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   updateTheme: (theme: Theme) => Promise<void>;
 }
@@ -48,34 +47,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return unsubscribe;
   }, []);
 
-  const signUp = async (email: string, password: string, displayName: string) => {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+  const signInWithGoogle = async () => {
+    const provider = new GoogleAuthProvider();
+    const userCredential = await signInWithPopup(auth, provider);
     const user = userCredential.user;
 
-    // Create user profile in Firestore
-    const profile: UserProfile = {
-      id: user.uid,
-      email: user.email!,
-      displayName,
-      theme: "dark",
-      createdAt: Date.now(),
-      lastLogin: Date.now(),
-    };
+    // Check if user profile exists, if not create it
+    const userDocRef = doc(db, "users", user.uid);
+    const userDocSnap = await getDoc(userDocRef);
 
-    await setDoc(doc(db, "users", user.uid), profile);
-    setUserProfile(profile);
-  };
-
-  const signIn = async (email: string, password: string) => {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-
-    // Update last login
-    await setDoc(
-      doc(db, "users", user.uid),
-      { lastLogin: Date.now() },
-      { merge: true }
-    );
+    if (!userDocSnap.exists()) {
+      // Create user profile for new users
+      const profile: UserProfile = {
+        id: user.uid,
+        email: user.email!,
+        displayName: user.displayName || "User",
+        theme: "dark",
+        createdAt: Date.now(),
+        lastLogin: Date.now(),
+      };
+      await setDoc(userDocRef, profile);
+      setUserProfile(profile);
+    } else {
+      // Update last login for existing users
+      await setDoc(
+        userDocRef,
+        { lastLogin: Date.now() },
+        { merge: true }
+      );
+    }
   };
 
   const signOut = async () => {
@@ -102,8 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         userProfile,
         loading,
-        signUp,
-        signIn,
+        signInWithGoogle,
         signOut,
         updateTheme,
       }}
