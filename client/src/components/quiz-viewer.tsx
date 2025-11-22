@@ -53,11 +53,12 @@ export function QuizViewer({ quiz, onBack }: QuizViewerProps) {
 
     setGrading(true);
     try {
-      const result = await apiRequest("POST", "/api/ai/grade-quiz", {
+      const response = await apiRequest("POST", "/api/ai/grade-quiz", {
         questions: quiz.questions,
         answers: answers as number[],
         topic: quiz.topic,
       });
+      const result = await response.json();
       setResult(result);
       setSubmitted(true);
     } catch (error: any) {
