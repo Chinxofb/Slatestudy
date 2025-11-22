@@ -28,20 +28,38 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user) return;
 
-    const q = query(collection(db, "users", user.uid, "subjects"));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const subjectsData: Subject[] = [];
-      snapshot.forEach((doc) => {
-        subjectsData.push({ id: doc.id, ...doc.data() } as Subject);
-      });
-      
-      // Sort by last edited (most recent first)
-      subjectsData.sort((a, b) => b.lastEdited - a.lastEdited);
-      setSubjects(subjectsData);
+    // Set loading to false after 2 seconds even if Firestore fails
+    const loadingTimeout = setTimeout(() => {
       setLoading(false);
-    });
+    }, 2000);
 
-    return () => unsubscribe();
+    const q = query(collection(db, "users", user.uid, "subjects"));
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const subjectsData: Subject[] = [];
+        snapshot.forEach((doc) => {
+          subjectsData.push({ id: doc.id, ...doc.data() } as Subject);
+        });
+        
+        // Sort by last edited (most recent first)
+        subjectsData.sort((a, b) => b.lastEdited - a.lastEdited);
+        setSubjects(subjectsData);
+        setLoading(false);
+        clearTimeout(loadingTimeout);
+      },
+      (error) => {
+        console.error("Error loading subjects:", error);
+        // Still render the page even if Firestore fails
+        setLoading(false);
+        clearTimeout(loadingTimeout);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+      clearTimeout(loadingTimeout);
+    };
   }, [user]);
 
   const handleCreateSubject = async () => {
