@@ -7,11 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Sparkles } from "lucide-react";
-import { SiGoogle } from "react-icons/si";
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  const { signIn, signInWithGoogle } = useAuth();
+  const { signIn } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -39,26 +38,6 @@ export default function Login() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-
-    try {
-      await signInWithGoogle();
-      toast({
-        title: "Welcome!",
-        description: "Successfully signed in with Google.",
-      });
-      setLocation("/dashboard");
-    } catch (error: any) {
-      toast({
-        title: "Sign in failed",
-        description: error.message || "Failed to sign in with Google.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-primary/5">
@@ -118,31 +97,6 @@ export default function Login() {
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 Sign In
-              </Button>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-border" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-                </div>
-              </div>
-
-              <Button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={loading}
-                className="w-full"
-                variant="outline"
-                data-testid="button-google-signin"
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <SiGoogle className="w-4 h-4" />
-                )}
-                Google
               </Button>
 
               <p className="text-sm text-center text-muted-foreground">
