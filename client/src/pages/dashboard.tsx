@@ -67,22 +67,21 @@ export default function Dashboard() {
 
     setCreating(true);
     try {
-      const subjectData: Omit<Subject, "id"> = {
+      const subjectData: any = {
         userId: user.uid,
         name: newSubject.name.trim(),
-        description: newSubject.description.trim() || undefined,
         createdAt: Date.now(),
         lastEdited: Date.now(),
         noteCount: 0,
       };
 
-      console.log("Creating subject with data:", subjectData);
-      console.log("User ID:", user.uid);
-      
+      // Only include description if it's not empty
+      if (newSubject.description.trim()) {
+        subjectData.description = newSubject.description.trim();
+      }
+
       await addDoc(collection(db, "users", user.uid, "subjects"), subjectData);
 
-      console.log("Subject created successfully!");
-      
       toast({
         title: "Subject created!",
         description: `${newSubject.name} has been added to your subjects.`,
@@ -91,10 +90,6 @@ export default function Dashboard() {
       setShowCreateDialog(false);
       setNewSubject({ name: "", description: "" });
     } catch (error: any) {
-      console.error("Full error object:", error);
-      console.error("Error code:", error.code);
-      console.error("Error message:", error.message);
-      
       toast({
         title: "Failed to create subject",
         description: error.message || "An unknown error occurred",
