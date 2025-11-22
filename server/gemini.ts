@@ -193,6 +193,21 @@ export async function extractTextFromImage(imageUrl: string) {
   }
 }
 
+export async function chat(message: string) {
+  const prompt = `You are a helpful AI tutor. Answer the student's question clearly and concisely. If they ask about study topics, explain them well. Be encouraging and supportive.
+
+Student's question: ${message}`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.0-flash-exp",
+    contents: prompt,
+  });
+
+  return {
+    response: response.text || "Unable to generate response. Please try again.",
+  };
+}
+
 export async function gradeQuizAttempt(
   questions: any[],
   userAnswers: number[],

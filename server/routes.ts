@@ -7,6 +7,7 @@ import {
   generateTutorQuestions,
   extractTextFromImage,
   gradeQuizAttempt,
+  chat,
 } from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -105,6 +106,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Quiz grading error:", error);
       res.status(500).json({ message: error.message || "Failed to grade quiz" });
+    }
+  });
+
+  app.post("/api/ai/chat", async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message || typeof message !== "string") {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      const result = await chat(message);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Chat error:", error);
+      res.status(500).json({ message: error.message || "Failed to process chat message" });
     }
   });
 
