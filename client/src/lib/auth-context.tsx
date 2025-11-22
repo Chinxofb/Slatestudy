@@ -136,13 +136,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updateTheme = async (theme: Theme) => {
     if (!user) return;
 
-    await setDoc(
-      doc(db, "users", user.uid),
-      { theme },
-      { merge: true }
-    );
-
+    // Update theme locally first
     setUserProfile((prev) => (prev ? { ...prev, theme } : null));
+
+    // Try to persist to Firestore, but don't block on it
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        { theme },
+        { merge: true }
+      );
+    } catch (error) {
+      // If Firestore fails, the theme still updates locally
+      console.warn("Could not save theme to Firestore:", error);
+    }
   };
 
   return (

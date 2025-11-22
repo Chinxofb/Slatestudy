@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, BookOpen, Clock, FileText, Trash2, Edit, Sparkles } from "lucide-react";
+import { Plus, BookOpen, Clock, FileText, Trash2, Edit, Sparkles, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 
@@ -127,6 +127,98 @@ export default function Dashboard() {
             <Skeleton key={i} className="h-48" />
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (subjects.length === 0 && !loading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight">My Subjects</h1>
+          <p className="text-muted-foreground">
+            Organize your study materials and harness AI-powered learning
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center min-h-96">
+          <Card className="w-full max-w-md border-dashed">
+            <CardHeader>
+              <CardTitle className="text-center">No Subjects Yet</CardTitle>
+              <CardDescription className="text-center">
+                Create your first subject to get started with AI-powered studying
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <Button onClick={() => setShowCreateDialog(true)} className="w-full">
+                <Plus className="w-4 h-4" />
+                Create Your First Subject
+              </Button>
+              
+              <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                <p className="text-sm text-blue-900 dark:text-blue-100">
+                  <strong>Tip:</strong> Make sure your Firestore security rules are configured. See FIRESTORE_RULES.md for instructions.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {showCreateDialog && (
+          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create New Subject</DialogTitle>
+                <DialogDescription>
+                  Add a new subject to organize your study notes
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="subject-name">Subject Name</Label>
+                  <Input
+                    id="subject-name"
+                    placeholder="e.g., Biology, History, Math"
+                    value={newSubject.name}
+                    onChange={(e) =>
+                      setNewSubject({ ...newSubject, name: e.target.value })
+                    }
+                    data-testid="input-subject-name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="subject-description">Description (optional)</Label>
+                  <Textarea
+                    id="subject-description"
+                    placeholder="What's this subject about?"
+                    value={newSubject.description}
+                    onChange={(e) =>
+                      setNewSubject({ ...newSubject, description: e.target.value })
+                    }
+                    className="resize-none"
+                    data-testid="textarea-subject-description"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowCreateDialog(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleCreateSubject}
+                  disabled={creating || !newSubject.name.trim()}
+                  data-testid="button-create-subject"
+                >
+                  {creating && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Create Subject
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
     );
   }
