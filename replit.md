@@ -4,6 +4,10 @@
 
 StudyAI is a full-stack web application that helps students organize and enhance their study notes using AI technology. The app allows users to create subjects, write notes, and leverage Google's Gemini AI for explanations, summaries, quiz generation, and OCR text extraction from images. Built with a modern tech stack featuring React on the frontend, Express on the backend, and Firebase for authentication and data storage.
 
+**Current Status**: ✅ MVP Complete - All core features implemented and ready for use.
+
+**Setup Required**: Firebase project needs to be configured in Firebase Console. See FIREBASE_SETUP.md for detailed instructions.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -102,11 +106,13 @@ Preferred communication style: Simple, everyday language.
 - Model: `gemini-2.0-flash-exp`
 
 **Firebase**
-- Project configuration via environment variables:
+- Project configuration via environment variables (secrets):
   - `VITE_FIREBASE_API_KEY`
   - `VITE_FIREBASE_PROJECT_ID`
   - `VITE_FIREBASE_APP_ID`
 - Services: Authentication, Firestore, Storage
+- **Important**: Email/Password authentication must be enabled in Firebase Console
+- See FIREBASE_SETUP.md for complete setup instructions
 
 **Neon Database (Configured but Unused)**
 - PostgreSQL connection configured via `DATABASE_URL`
