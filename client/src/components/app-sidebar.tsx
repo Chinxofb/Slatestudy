@@ -1,4 +1,4 @@
-import { Home, BookOpen, TrendingUp, Plus } from "lucide-react";
+import { Home, BookOpen, TrendingUp } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -12,8 +12,6 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 
 const menuItems = [
   {
@@ -67,26 +65,6 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <Separator className="my-4" />
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Quick Actions</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <div className="px-2 py-2">
-              <Link href="/dashboard?action=create">
-                <Button
-                  variant="default"
-                  className="w-full justify-start"
-                  data-testid="button-new-subject-sidebar"
-                >
-                  <Plus className="w-4 h-4" />
-                  New Subject
-                </Button>
-              </Link>
-            </div>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
