@@ -22,11 +22,38 @@ export default function Dashboard() {
 
   return (
     <div className="h-full flex flex-col">
+      {/* Tab Navigation */}
+      <div className="border-b flex gap-0">
+        <button
+          onClick={() => setActiveTab("home")}
+          className={`flex-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "home"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-home"
+        >
+          Home
+        </button>
+        <button
+          onClick={() => setActiveTab("subjects")}
+          className={`flex-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "subjects"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-subjects"
+        >
+          Manage Subjects
+        </button>
+      </div>
+
       {/* Tab Content */}
       <div className="flex-1 overflow-auto">
-        {user && userProfile && (
+        {activeTab === "home" && user && userProfile && (
           <HomeDashboard userProfile={userProfile} userId={user.uid} />
         )}
+        {activeTab === "subjects" && <SubjectsTab />}
       </div>
     </div>
   );
