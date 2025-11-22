@@ -96,75 +96,85 @@ export function QuizViewer({ quiz, onBack }: QuizViewerProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* AI Feedback */}
-            <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
-              <p className="text-sm font-medium text-blue-900 dark:text-blue-100 whitespace-pre-wrap">
-                {result.feedback}
-              </p>
-            </div>
+            {!showAnswers ? (
+              <>
+                {/* AI Feedback Summary */}
+                <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <p className="text-sm font-medium text-blue-900 dark:text-blue-100 whitespace-pre-wrap">
+                    {result.feedback}
+                  </p>
+                </div>
 
-            {/* Detailed Review */}
-            {showAnswers && (
-              <div className="space-y-4">
-                <Separator />
-                <h3 className="font-semibold">Question Review</h3>
-                {quiz.questions.map((q, idx) => {
-                  const isCorrect = answers[idx] === q.correctAnswer;
-                  return (
-                    <div key={idx} className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="font-medium">{q.question}</p>
-                        {isCorrect ? (
-                          <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-                        ) : (
-                          <X className="w-5 h-5 text-red-500 flex-shrink-0" />
-                        )}
-                      </div>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowAnswers(true)}
+                  className="w-full"
+                  data-testid="button-show-detailed-review"
+                >
+                  View Detailed Review
+                </Button>
+              </>
+            ) : (
+              <>
+                {/* Detailed Review */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold">Question Review</h3>
+                  {quiz.questions.map((q, idx) => {
+                    const isCorrect = answers[idx] === q.correctAnswer;
+                    return (
+                      <div key={idx} className="border rounded-lg p-4 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-medium">{q.question}</p>
+                          {isCorrect ? (
+                            <Check className="w-5 h-5 text-green-500 flex-shrink-0" />
+                          ) : (
+                            <X className="w-5 h-5 text-red-500 flex-shrink-0" />
+                          )}
+                        </div>
 
-                      <div className="space-y-2 text-sm">
-                        <p>
-                          <span className="font-medium">Your answer:</span>{" "}
-                          <span
-                            className={isCorrect ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}
-                          >
-                            {q.options[answers[idx]!]}
-                          </span>
-                        </p>
+                        <div className="space-y-2 text-sm">
+                          <p>
+                            <span className="font-medium">Your answer:</span>{" "}
+                            <span
+                              className={isCorrect ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}
+                            >
+                              {q.options[answers[idx]!]}
+                            </span>
+                          </p>
 
-                        {!isCorrect && (
-                          <>
-                            <p>
-                              <span className="font-medium">Correct answer:</span>{" "}
-                              <span className="text-green-600 dark:text-green-400">
-                                {q.options[q.correctAnswer]}
-                              </span>
-                            </p>
-                            {q.explanation && (
-                              <p className="text-muted-foreground italic">
-                                <span className="font-medium">Why:</span> {q.explanation}
+                          {!isCorrect && (
+                            <>
+                              <p>
+                                <span className="font-medium">Correct answer:</span>{" "}
+                                <span className="text-green-600 dark:text-green-400">
+                                  {q.options[q.correctAnswer]}
+                                </span>
                               </p>
-                            )}
-                          </>
-                        )}
+                              {q.explanation && (
+                                <p className="text-muted-foreground italic">
+                                  <span className="font-medium">Why:</span> {q.explanation}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  onClick={() => setShowAnswers(false)}
+                  className="w-full"
+                  data-testid="button-back-to-summary"
+                >
+                  Back to Summary
+                </Button>
+              </>
             )}
 
-            {!showAnswers && (
-              <Button
-                variant="outline"
-                onClick={() => setShowAnswers(true)}
-                className="w-full"
-                data-testid="button-show-answers"
-              >
-                Show Detailed Review
-              </Button>
-            )}
-
-            <Button onClick={onBack} className="w-full" data-testid="button-retake-quiz">
+            <Button onClick={onBack} className="w-full" data-testid="button-back-to-quizzes-results">
               Back to Quizzes
             </Button>
           </CardContent>
