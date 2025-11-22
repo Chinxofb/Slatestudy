@@ -76,8 +76,13 @@ export default function Dashboard() {
         noteCount: 0,
       };
 
+      console.log("Creating subject with data:", subjectData);
+      console.log("User ID:", user.uid);
+      
       await addDoc(collection(db, "users", user.uid, "subjects"), subjectData);
 
+      console.log("Subject created successfully!");
+      
       toast({
         title: "Subject created!",
         description: `${newSubject.name} has been added to your subjects.`,
@@ -86,9 +91,13 @@ export default function Dashboard() {
       setShowCreateDialog(false);
       setNewSubject({ name: "", description: "" });
     } catch (error: any) {
+      console.error("Full error object:", error);
+      console.error("Error code:", error.code);
+      console.error("Error message:", error.message);
+      
       toast({
         title: "Failed to create subject",
-        description: error.message,
+        description: error.message || "An unknown error occurred",
         variant: "destructive",
       });
     } finally {
