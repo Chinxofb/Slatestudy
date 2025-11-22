@@ -23,6 +23,7 @@ Provide your explanation in a clear, structured format.`;
   });
 
   const explanation = response.text || "Unable to generate explanation.";
+  console.log("✅ Explain response:", { explanation: explanation.substring(0, 100) });
   
   // Extract key points (simple heuristic)
   const keyPoints = explanation
@@ -32,10 +33,12 @@ Provide your explanation in a clear, structured format.`;
     .filter((line) => line.length > 10)
     .slice(0, 5);
 
-  return {
+  const result = {
     explanation,
     keyPoints,
   };
+  console.log("✅ Explain result to send:", result);
+  return result;
 }
 
 export async function summarizeNotes(text: string) {
@@ -52,6 +55,7 @@ Provide a clear summary and list the main ideas.`;
   });
 
   const fullText = response.text || "Unable to generate summary.";
+  console.log("✅ Summarize response:", { fullText: fullText.substring(0, 100) });
   
   // Split into summary and main ideas
   const lines = fullText.split("\n").filter((l) => l.trim());
@@ -63,10 +67,12 @@ Provide a clear summary and list the main ideas.`;
     .filter((line) => line.length > 10)
     .slice(0, 5);
 
-  return {
+  const result = {
     summary,
     mainIdeas: mainIdeas.length > 0 ? mainIdeas : [fullText],
   };
+  console.log("✅ Summarize result to send:", result);
+  return result;
 }
 
 export async function generateQuiz(text: string) {
@@ -118,8 +124,11 @@ Return your response as valid JSON with this structure:
   });
 
   const rawJson = response.text;
+  console.log("✅ Quiz response raw:", rawJson ? rawJson.substring(0, 100) : "empty");
   if (rawJson) {
-    return JSON.parse(rawJson);
+    const parsed = JSON.parse(rawJson);
+    console.log("✅ Quiz result to send:", parsed);
+    return parsed;
   }
 
   throw new Error("Failed to generate quiz");
