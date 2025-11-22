@@ -47,7 +47,14 @@ export function QuizzesTab({ subjectId, userId }: QuizzesTabProps) {
   }, [userId, subjectId]);
 
   if (selectedQuiz) {
-    return <QuizViewer quiz={selectedQuiz} onBack={() => setSelectedQuiz(null)} />;
+    return (
+      <QuizViewer
+        quiz={selectedQuiz}
+        onBack={() => setSelectedQuiz(null)}
+        userId={userId}
+        subjectId={subjectId}
+      />
+    );
   }
 
   if (loading) {

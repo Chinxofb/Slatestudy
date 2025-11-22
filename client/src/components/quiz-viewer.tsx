@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, Check, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { db } from "@/lib/firebase";
+import { collection, addDoc } from "firebase/firestore";
 import type { QuizQuestion } from "@shared/schema";
 
 interface QuizViewerProps {
@@ -17,9 +19,11 @@ interface QuizViewerProps {
     questions: QuizQuestion[];
   };
   onBack: () => void;
+  userId?: string;
+  subjectId?: string;
 }
 
-export function QuizViewer({ quiz, onBack }: QuizViewerProps) {
+export function QuizViewer({ quiz, onBack, userId, subjectId }: QuizViewerProps) {
   const { toast } = useToast();
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>(
@@ -61,6 +65,33 @@ export function QuizViewer({ quiz, onBack }: QuizViewerProps) {
       const result = await response.json();
       setResult(result);
       setSubmitted(true);
+
+      // Save quiz attempt to Firestore
+      if (userId && subjectId) {
+        try {
+          const score = (answers as number[]).filter(
+            (answer, idx) => answer === quiz.questions[idx].correctAnswer
+          ).length;
+
+          const scoreOutOfTen = Math.round((score / quiz.questions.length) * 10);
+
+          await addDoc(
+            collection(db, "users", userId, "subjects", subjectId, "quizAttempts"),
+            {
+              quizId: quiz.id,
+              score: scoreOutOfTen,
+              totalQuestions: quiz.questions.length,
+              answers: answers as number[],
+              completedAt: Date.now(),
+            }
+          );
+
+          console.log("Quiz attempt saved to Firestore");
+        } catch (error) {
+          console.warn("Failed to save quiz attempt:", error);
+          // Don't show error to user - grading already succeeded
+        }
+      }
     } catch (error: any) {
       toast({
         title: "Grading failed",
