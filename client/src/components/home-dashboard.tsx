@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query } from "firebase/firestore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flame, BookOpen, Brain, Zap, TrendingUp } from "lucide-react";
-import type { UserProfile } from "@shared/schema";
+import { Flame, BookOpen, Brain, Zap, TrendingUp, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
+import { formatDistanceToNow } from "date-fns";
+import type { UserProfile, Subject } from "@shared/schema";
 
 interface HomeDashboardProps {
   userProfile: UserProfile | null;
@@ -16,6 +19,7 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
     totalQuizzes: 0,
     totalNotes: 0,
   });
+  const [subjects, setSubjects] = useState<Subject[]>([]);
 
   useEffect(() => {
     const loadStats = async () => {
@@ -28,11 +32,13 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
         );
         const totalSubjects = subjectsSnapshot.size;
 
+        const subjectsData: Subject[] = [];
         let totalQuizzes = 0;
         let totalNotes = 0;
 
         // For each subject, count quizzes and notes
         for (const subjectDoc of subjectsSnapshot.docs) {
+          subjectsData.push({ id: subjectDoc.id, ...subjectDoc.data() } as Subject);
           const subjectId = subjectDoc.id;
 
           // Count notes
@@ -48,7 +54,11 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
           totalQuizzes += quizzesSnapshot.size;
         }
 
+        // Sort by last edited (most recent first)
+        subjectsData.sort((a, b) => b.lastEdited - a.lastEdited);
+
         setStats({ totalSubjects, totalQuizzes, totalNotes });
+        setSubjects(subjectsData);
       } catch (error) {
         console.error("Error loading stats:", error);
       }
@@ -131,6 +141,40 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Quick Actions - Recent Subjects */}
+      {subjects.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold">Quick Access</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {subjects.map((subject) => (
+              <Link key={subject.id} href={`/subject/${subject.id}`}>
+                <Card className="hover-elevate cursor-pointer h-full" data-testid={`card-subject-quick-${subject.id}`}>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary/60 flex-shrink-0">
+                        <BookOpen className="w-5 h-5 text-primary-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <CardTitle className="text-base truncate">{subject.name}</CardTitle>
+                        <CardDescription className="text-xs">
+                          {formatDistanceToNow(subject.lastEdited, { addSuffix: true })}
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="secondary" className="w-full" size="sm" data-testid={`button-open-subject-quick-${subject.id}`}>
+                      <Sparkles className="w-3 h-3" />
+                      Open
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Study Tips */}
       <Card>
