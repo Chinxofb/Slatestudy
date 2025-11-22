@@ -1,4 +1,4 @@
-import { Home, BookOpen, TrendingUp, Lightbulb, Clock, MessageSquare, HelpCircle } from "lucide-react";
+import { Home, BookOpen, TrendingUp, Lightbulb, Clock, MessageSquare, HelpCircle, CheckSquare } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -37,6 +37,12 @@ const menuItems = [
     url: "/time-management",
     icon: Clock,
     testId: "link-time-management",
+  },
+  {
+    title: "Todo List",
+    url: "/todo-list",
+    icon: CheckSquare,
+    testId: "link-todo-list",
   },
   {
     title: "AI Chat",

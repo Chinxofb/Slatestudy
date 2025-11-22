@@ -17,6 +17,7 @@ import SubjectWorkspace from "@/pages/subject";
 import Progress from "@/pages/progress";
 import FocusHelp from "@/pages/focus-help";
 import TimeManagement from "@/pages/time-management";
+import TodoList from "@/pages/todo-list";
 import FlipClock from "@/pages/flip-clock";
 import FlipTimer from "@/pages/flip-timer";
 import FlipAlarm from "@/pages/flip-alarm";
@@ -95,6 +96,14 @@ function Router() {
         <ProtectedRoute>
           <DashboardLayout>
             <TimeManagement />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/todo-list">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <TodoList />
           </DashboardLayout>
         </ProtectedRoute>
       </Route>
