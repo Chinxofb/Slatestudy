@@ -19,6 +19,7 @@ import FocusHelp from "@/pages/focus-help";
 import TimeManagement from "@/pages/time-management";
 import TodoList from "@/pages/todo-list";
 import DeadlineCalendar from "@/pages/deadline-calendar";
+import FlashCards from "@/pages/flash-cards";
 import FlipClock from "@/pages/flip-clock";
 import FlipTimer from "@/pages/flip-timer";
 import FlipAlarm from "@/pages/flip-alarm";
@@ -113,6 +114,14 @@ function Router() {
         <ProtectedRoute>
           <DashboardLayout>
             <DeadlineCalendar />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/flash-cards">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <FlashCards />
           </DashboardLayout>
         </ProtectedRoute>
       </Route>

@@ -1,4 +1,4 @@
-import { Home, BookOpen, TrendingUp, Lightbulb, Clock, MessageSquare, HelpCircle, CheckSquare, Calendar } from "lucide-react";
+import { Home, BookOpen, TrendingUp, Lightbulb, Clock, MessageSquare, HelpCircle, CheckSquare, Calendar, Layers } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -49,6 +49,12 @@ const menuItems = [
     url: "/deadline-calendar",
     icon: Calendar,
     testId: "link-deadline-calendar",
+  },
+  {
+    title: "Flash Cards",
+    url: "/flash-cards",
+    icon: Layers,
+    testId: "link-flash-cards",
   },
   {
     title: "AI Chat",
