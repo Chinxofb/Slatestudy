@@ -32,23 +32,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Listen to auth state changes
   useEffect(() => {
+    let isMounted = true;
+    
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (!isMounted) return;
+      
       setUser(user);
       
       if (user) {
         // Fetch user profile from Firestore
-        const userDoc = await getDoc(doc(db, "users", user.uid));
-        if (userDoc.exists()) {
-          setUserProfile(userDoc.data() as UserProfile);
-        }
+        getDoc(doc(db, "users", user.uid))
+          .then((userDoc) => {
+            if (isMounted && userDoc.exists()) {
+              setUserProfile(userDoc.data() as UserProfile);
+            }
+          })
+          .catch((error) => {
+            // If there's an error fetching profile, just continue without it
+            console.error("Error fetching user profile:", error);
+          });
       } else {
         setUserProfile(null);
       }
       
-      setLoading(false);
+      if (isMounted) {
+        setLoading(false);
+      }
     });
 
-    return unsubscribe;
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, []);
 
   const signUp = async (email: string, password: string, displayName: string) => {
