@@ -1,4 +1,4 @@
-import { Home, BookOpen, TrendingUp } from "lucide-react";
+import { Home, BookOpen, TrendingUp, Lightbulb } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -25,6 +25,12 @@ const menuItems = [
     url: "/progress",
     icon: TrendingUp,
     testId: "link-progress",
+  },
+  {
+    title: "Focus Help",
+    url: "/focus-help",
+    icon: Lightbulb,
+    testId: "link-focus-help",
   },
 ];
 
