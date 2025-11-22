@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, query } from "firebase/firestore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Flame, BookOpen, Brain, Zap, TrendingUp, Sparkles } from "lucide-react";
+import { Flame, BookOpen, Brain, Zap, TrendingUp, Sparkles, Target, Clock, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
-import type { UserProfile, Subject } from "@shared/schema";
+import type { UserProfile, Subject, QuizAttempt } from "@shared/schema";
 
 interface HomeDashboardProps {
   userProfile: UserProfile | null;
@@ -18,8 +18,12 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
     totalSubjects: 0,
     totalQuizzes: 0,
     totalNotes: 0,
+    totalQuizAttempts: 0,
+    averageQuizScore: 0,
+    studyTime: 0,
   });
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [topSubject, setTopSubject] = useState<string>("");
 
   useEffect(() => {
     const loadStats = async () => {
@@ -35,8 +39,11 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
         const subjectsData: Subject[] = [];
         let totalQuizzes = 0;
         let totalNotes = 0;
+        let totalQuizAttempts = 0;
+        let totalScore = 0;
+        const subjectNoteCount: { [key: string]: number } = {};
 
-        // For each subject, count quizzes and notes
+        // For each subject, count quizzes, notes, and attempts
         for (const subjectDoc of subjectsSnapshot.docs) {
           subjectsData.push({ id: subjectDoc.id, ...subjectDoc.data() } as Subject);
           const subjectId = subjectDoc.id;
@@ -45,20 +52,50 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
           const notesSnapshot = await getDocs(
             collection(db, "users", userId, "subjects", subjectId, "notes")
           );
-          totalNotes += notesSnapshot.size;
+          const notesCount = notesSnapshot.size;
+          totalNotes += notesCount;
+          subjectNoteCount[subjectId] = notesCount;
 
           // Count quizzes
           const quizzesSnapshot = await getDocs(
             collection(db, "users", userId, "subjects", subjectId, "quizzes")
           );
           totalQuizzes += quizzesSnapshot.size;
+
+          // Count quiz attempts and calculate average score
+          const attemptsSnapshot = await getDocs(
+            collection(db, "users", userId, "subjects", subjectId, "quizAttempts")
+          );
+          totalQuizAttempts += attemptsSnapshot.size;
+          attemptsSnapshot.docs.forEach((doc) => {
+            const attempt = doc.data() as QuizAttempt;
+            totalScore += attempt.score;
+          });
         }
 
         // Sort by last edited (most recent first)
         subjectsData.sort((a, b) => b.lastEdited - a.lastEdited);
 
-        setStats({ totalSubjects, totalQuizzes, totalNotes });
+        // Find most studied subject (by note count)
+        const mostStudied = Object.entries(subjectNoteCount).sort(
+          ([, a], [, b]) => b - a
+        )[0]?.[0] || "";
+
+        const averageScore = totalQuizAttempts > 0 ? totalScore / totalQuizAttempts : 0;
+        const studyTime = subjectsData.length > 0 
+          ? Math.round((Date.now() - Math.min(...subjectsData.map(s => s.createdAt))) / (1000 * 60 * 60))
+          : 0;
+
+        setStats({
+          totalSubjects,
+          totalQuizzes,
+          totalNotes,
+          totalQuizAttempts,
+          averageQuizScore: Math.round(averageScore * 10) / 10,
+          studyTime,
+        });
         setSubjects(subjectsData);
+        setTopSubject(mostStudied);
       } catch (error) {
         console.error("Error loading stats:", error);
       }
@@ -101,7 +138,7 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
       </Card>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-1">
             <CardTitle className="text-sm font-medium">Subjects</CardTitle>
@@ -110,7 +147,7 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalSubjects}</div>
             <p className="text-xs text-muted-foreground">
-              {stats.totalSubjects === 1 ? "subject" : "subjects"} created
+              {stats.totalSubjects === 1 ? "subject" : "subjects"}
             </p>
           </CardContent>
         </Card>
@@ -123,7 +160,7 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalNotes}</div>
             <p className="text-xs text-muted-foreground">
-              {stats.totalNotes === 1 ? "note" : "notes"} written
+              {stats.totalNotes === 1 ? "note" : "notes"}
             </p>
           </CardContent>
         </Card>
@@ -131,12 +168,51 @@ export function HomeDashboard({ userProfile, userId }: HomeDashboardProps) {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-1">
             <CardTitle className="text-sm font-medium">Quizzes</CardTitle>
-            <Zap className="h-4 w-4 text-muted-foreground" />
+            <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalQuizzes}</div>
             <p className="text-xs text-muted-foreground">
-              {stats.totalQuizzes === 1 ? "quiz" : "quizzes"} taken
+              {stats.totalQuizzes === 1 ? "quiz" : "quizzes"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-1">
+            <CardTitle className="text-sm font-medium">Attempts</CardTitle>
+            <Zap className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalQuizAttempts}</div>
+            <p className="text-xs text-muted-foreground">
+              {stats.totalQuizAttempts === 1 ? "attempt" : "attempts"}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-1">
+            <CardTitle className="text-sm font-medium">Avg Score</CardTitle>
+            <Award className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.averageQuizScore.toFixed(1)}</div>
+            <p className="text-xs text-muted-foreground">
+              out of 10
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 gap-1">
+            <CardTitle className="text-sm font-medium">Study Time</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.studyTime}h</div>
+            <p className="text-xs text-muted-foreground">
+              total hours
             </p>
           </CardContent>
         </Card>
