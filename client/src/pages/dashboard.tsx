@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
-import { collection, query, onSnapshot, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, query, onSnapshot, addDoc, deleteDoc, doc, getDocs } from "firebase/firestore";
 import type { Subject } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,7 +62,7 @@ export default function Dashboard() {
 function SubjectsTab() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjects, setSubjects] = useState<(Subject & { actualNoteCount: number })[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -79,11 +79,21 @@ function SubjectsTab() {
     const q = query(collection(db, "users", user.uid, "subjects"));
     const unsubscribe = onSnapshot(
       q,
-      (snapshot) => {
-        const subjectsData: Subject[] = [];
-        snapshot.forEach((doc) => {
-          subjectsData.push({ id: doc.id, ...doc.data() } as Subject);
-        });
+      async (snapshot) => {
+        const subjectsData: (Subject & { actualNoteCount: number })[] = [];
+        
+        // For each subject, get the actual note count from the notes subcollection
+        for (const doc of snapshot.docs) {
+          const subject = { id: doc.id, ...doc.data() } as Subject;
+          
+          // Count actual notes
+          const notesSnapshot = await getDocs(
+            collection(db, "users", user.uid, "subjects", subject.id, "notes")
+          );
+          const actualNoteCount = notesSnapshot.size;
+          
+          subjectsData.push({ ...subject, actualNoteCount });
+        }
 
         subjectsData.sort((a, b) => b.lastEdited - a.lastEdited);
         setSubjects(subjectsData);
@@ -241,7 +251,7 @@ function SubjectsTab() {
                 )}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <FileText className="w-4 h-4" />
-                  <span>{subject.noteCount} {subject.noteCount === 1 ? "note" : "notes"}</span>
+                  <span>{subject.actualNoteCount} {subject.actualNoteCount === 1 ? "note" : "notes"}</span>
                 </div>
               </CardContent>
 
