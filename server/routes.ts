@@ -6,6 +6,7 @@ import {
   generateQuiz,
   generateTutorQuestions,
   extractTextFromImage,
+  gradeQuizAttempt,
 } from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -88,6 +89,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("OCR error:", error);
       res.status(500).json({ message: error.message || "Failed to extract text from image" });
+    }
+  });
+
+  app.post("/api/ai/grade-quiz", async (req, res) => {
+    try {
+      const { questions, answers, topic } = req.body;
+      
+      if (!questions || !Array.isArray(questions) || !answers || !Array.isArray(answers)) {
+        return res.status(400).json({ message: "Questions and answers are required" });
+      }
+
+      const result = await gradeQuizAttempt(questions, answers, topic);
+      res.json(result);
+    } catch (error: any) {
+      console.error("Quiz grading error:", error);
+      res.status(500).json({ message: error.message || "Failed to grade quiz" });
     }
   });
 

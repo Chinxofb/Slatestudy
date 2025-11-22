@@ -49,6 +49,29 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
+// Quiz saved to Firestore
+export interface Quiz {
+  id: string;
+  subjectId: string;
+  userId: string;
+  topic: string;
+  questions: QuizQuestion[];
+  createdAt: number;
+}
+
+// Quiz attempt/result
+export interface QuizAttempt {
+  id: string;
+  quizId: string;
+  subjectId: string;
+  userId: string;
+  answers: number[]; // user's selected answer indices
+  score: number; // number of correct answers
+  totalQuestions: number;
+  completedAt: number;
+  feedback?: string; // AI feedback on performance
+}
+
 // AI Response types
 export interface AIExplanation {
   explanation: string;

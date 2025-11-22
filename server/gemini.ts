@@ -183,3 +183,66 @@ export async function extractTextFromImage(imageUrl: string) {
     throw new Error("Failed to extract text from image");
   }
 }
+
+export async function gradeQuizAttempt(
+  questions: any[],
+  userAnswers: number[],
+  topic: string
+) {
+  const correctCount = questions.reduce((count, q, idx) => {
+    return count + (userAnswers[idx] === q.correctAnswer ? 1 : 0);
+  }, 0);
+
+  const score = Math.round((correctCount / questions.length) * 100);
+
+  // Build feedback about which questions were wrong
+  const wrongQuestions = questions
+    .map((q, idx) => ({
+      question: q.question,
+      userAnswer: q.options[userAnswers[idx]],
+      correctAnswer: q.options[q.correctAnswer],
+      explanation: q.explanation,
+      isWrong: userAnswers[idx] !== q.correctAnswer,
+    }))
+    .filter((q) => q.isWrong);
+
+  let feedback = `You scored ${correctCount}/${questions.length} (${score}%). `;
+
+  if (wrongQuestions.length > 0) {
+    const prompt = `A student is studying "${topic}" and got some quiz questions wrong. Provide helpful feedback explaining what they got wrong and why, using the correct answers provided.
+
+Here are the questions they got wrong:
+${wrongQuestions
+  .map(
+    (q) => `
+Question: ${q.question}
+They answered: ${q.userAnswer}
+Correct answer: ${q.correctAnswer}
+Explanation: ${q.explanation}
+`
+  )
+  .join("\n")}
+
+Provide encouraging, clear feedback that helps them learn. Be specific about what they misunderstood and why the correct answers are right.`;
+
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-2.0-flash-exp",
+        contents: prompt,
+      });
+
+      feedback += "\n\n" + (response.text || "");
+    } catch (error) {
+      console.error("Error generating feedback:", error);
+    }
+  } else {
+    feedback = `Perfect score! You got all ${questions.length} questions correct. Great job mastering this material!`;
+  }
+
+  return {
+    score: correctCount,
+    totalQuestions: questions.length,
+    percentage: score,
+    feedback,
+  };
+}

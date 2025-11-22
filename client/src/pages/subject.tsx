@@ -15,6 +15,7 @@ import { ArrowLeft, Save, Lightbulb, FileText, HelpCircle, MessageSquare, Upload
 import { Link } from "wouter";
 import { AIResultsPanel } from "@/components/ai-results-panel";
 import { ImageUploader } from "@/components/image-uploader";
+import { QuizzesTab } from "@/components/quizzes-tab";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function SubjectWorkspace() {
@@ -34,6 +35,7 @@ export default function SubjectWorkspace() {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResults, setAiResults] = useState<any>(null);
   const [activeAITool, setActiveAITool] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"notes" | "quizzes">("notes");
 
   // Load subject data
   useEffect(() => {
@@ -177,7 +179,29 @@ export default function SubjectWorkspace() {
     setActiveAITool("quiz");
     setAiLoading(true);
     try {
-      const result = await apiRequest("POST", "/api/ai/quiz", { text: noteContent });
+      const result = await apiRequest("POST", "/api/ai/quiz", { text: noteContent }) as any;
+      
+      // Save quiz to Firestore
+      if (user && subjectId && result?.questions) {
+        try {
+          await addDoc(
+            collection(db, "users", user.uid, "subjects", subjectId, "quizzes"),
+            {
+              topic: result.topic || "Quiz",
+              questions: result.questions,
+              createdAt: Date.now(),
+            }
+          );
+          
+          toast({
+            title: "Quiz saved!",
+            description: "Your quiz has been saved and you can retake it anytime.",
+          });
+        } catch (err) {
+          console.error("Error saving quiz:", err);
+        }
+      }
+      
       setAiResults(result);
     } catch (error: any) {
       toast({
@@ -268,7 +292,7 @@ export default function SubjectWorkspace() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      {/* Left Side - Note Editor */}
+      {/* Left Side - Note Editor or Quizzes */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur">
@@ -303,16 +327,50 @@ export default function SubjectWorkspace() {
           </Button>
         </div>
 
-        {/* Note Editor */}
-        <div className="flex-1 p-6 overflow-auto">
-          <Textarea
-            value={noteContent}
-            onChange={(e) => setNoteContent(e.target.value)}
-            onBlur={saveNote}
-            placeholder="Start taking notes... Your work will be auto-saved."
-            className="min-h-full resize-none border-0 focus-visible:ring-0 text-base leading-relaxed"
-            data-testid="textarea-note-content"
-          />
+        {/* Tabs */}
+        <div className="border-b flex gap-0">
+          <button
+            onClick={() => setActiveTab("notes")}
+            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === "notes"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+            data-testid="tab-notes"
+          >
+            Notes
+          </button>
+          <button
+            onClick={() => setActiveTab("quizzes")}
+            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+              activeTab === "quizzes"
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+            data-testid="tab-quizzes"
+          >
+            Quizzes
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-auto">
+          {activeTab === "notes" ? (
+            <div className="h-full p-6">
+              <Textarea
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                onBlur={saveNote}
+                placeholder="Start taking notes... Your work will be auto-saved."
+                className="min-h-full resize-none border-0 focus-visible:ring-0 text-base leading-relaxed"
+                data-testid="textarea-note-content"
+              />
+            </div>
+          ) : (
+            <div className="h-full p-6">
+              {user && subjectId && <QuizzesTab userId={user.uid} subjectId={subjectId} />}
+            </div>
+          )}
         </div>
       </div>
 
