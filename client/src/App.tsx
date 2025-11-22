@@ -16,6 +16,7 @@ import Dashboard from "@/pages/dashboard";
 import SubjectWorkspace from "@/pages/subject";
 import Progress from "@/pages/progress";
 import FocusHelp from "@/pages/focus-help";
+import TimeManagement from "@/pages/time-management";
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
@@ -81,6 +82,14 @@ function Router() {
         <ProtectedRoute>
           <DashboardLayout>
             <FocusHelp />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/time-management">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <TimeManagement />
           </DashboardLayout>
         </ProtectedRoute>
       </Route>

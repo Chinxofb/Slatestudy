@@ -1,4 +1,4 @@
-import { Home, BookOpen, TrendingUp, Lightbulb } from "lucide-react";
+import { Home, BookOpen, TrendingUp, Lightbulb, Clock } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -31,6 +31,12 @@ const menuItems = [
     url: "/focus-help",
     icon: Lightbulb,
     testId: "link-focus-help",
+  },
+  {
+    title: "Time Management",
+    url: "/time-management",
+    icon: Clock,
+    testId: "link-time-management",
   },
 ];
 
