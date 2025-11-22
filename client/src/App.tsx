@@ -17,6 +17,7 @@ import SubjectWorkspace from "@/pages/subject";
 import Progress from "@/pages/progress";
 import FocusHelp from "@/pages/focus-help";
 import TimeManagement from "@/pages/time-management";
+import FlipClock from "@/pages/flip-clock";
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
@@ -91,6 +92,12 @@ function Router() {
           <DashboardLayout>
             <TimeManagement />
           </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/flip-clock">
+        <ProtectedRoute>
+          <FlipClock />
         </ProtectedRoute>
       </Route>
 
