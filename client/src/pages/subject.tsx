@@ -127,7 +127,9 @@ export default function SubjectWorkspace() {
     setActiveAITool("explain");
     setAiLoading(true);
     try {
+      console.log("📝 Sending notes to AI Explain:", noteContent);
       const result = await apiRequest("POST", "/api/ai/explain", { text: noteContent });
+      console.log("✅ AI Explanation Result:", result);
       setAiResults(result);
     } catch (error: any) {
       toast({
@@ -153,7 +155,9 @@ export default function SubjectWorkspace() {
     setActiveAITool("summarize");
     setAiLoading(true);
     try {
+      console.log("📝 Sending notes to AI Summarize:", noteContent);
       const result = await apiRequest("POST", "/api/ai/summarize", { text: noteContent });
+      console.log("✅ AI Summary Result:", result);
       setAiResults(result);
     } catch (error: any) {
       toast({
@@ -179,7 +183,9 @@ export default function SubjectWorkspace() {
     setActiveAITool("quiz");
     setAiLoading(true);
     try {
+      console.log("📝 Sending notes to AI Quiz:", noteContent);
       const result = await apiRequest("POST", "/api/ai/quiz", { text: noteContent }) as any;
+      console.log("✅ AI Quiz Result:", result);
       
       // Save quiz to Firestore
       if (user && subjectId && result?.questions) {
