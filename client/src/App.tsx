@@ -15,6 +15,7 @@ import Signup from "@/pages/signup";
 import Dashboard from "@/pages/dashboard";
 import SubjectWorkspace from "@/pages/subject";
 import Progress from "@/pages/progress";
+import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
 function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -71,6 +72,14 @@ function Router() {
         <ProtectedRoute>
           <DashboardLayout>
             <Progress />
+          </DashboardLayout>
+        </ProtectedRoute>
+      </Route>
+
+      <Route path="/profile">
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Profile />
           </DashboardLayout>
         </ProtectedRoute>
       </Route>

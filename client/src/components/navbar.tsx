@@ -67,7 +67,10 @@ export function Navbar() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem data-testid="menu-profile">
+            <DropdownMenuItem
+              onClick={() => setLocation("/profile")}
+              data-testid="menu-profile"
+            >
               <User className="w-4 h-4" />
               Profile
             </DropdownMenuItem>
