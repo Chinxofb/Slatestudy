@@ -3,10 +3,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 
 export default function TimeManagement() {
-  const [activeTab, setActiveTab] = useState<"clock">("clock");
+  const [activeTab, setActiveTab] = useState<"clock" | "timer" | "alarm">("clock");
 
   const handleOpenClock = () => {
     window.open("/flip-clock", "FlipClock", "width=1000,height=600");
+  };
+
+  const handleOpenTimer = () => {
+    window.open("/flip-timer", "FlipTimer", "width=1000,height=700");
+  };
+
+  const handleOpenAlarm = () => {
+    window.open("/flip-alarm", "FlipAlarm", "width=1000,height=700");
   };
 
   return (
@@ -32,6 +40,28 @@ export default function TimeManagement() {
         >
           Clock
         </button>
+        <button
+          onClick={() => setActiveTab("timer")}
+          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "timer"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-timer"
+        >
+          Timer
+        </button>
+        <button
+          onClick={() => setActiveTab("alarm")}
+          className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            activeTab === "alarm"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-alarm"
+        >
+          Alarm
+        </button>
       </div>
 
       {/* Tab Content */}
@@ -50,6 +80,44 @@ export default function TimeManagement() {
               </p>
               <Button onClick={handleOpenClock} data-testid="button-open-flip-clock">
                 Open Flip Clock
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {activeTab === "timer" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Timer</CardTitle>
+              <CardDescription>
+                Set a countdown timer for focused study sessions
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-muted-foreground">
+                Open a full-screen timer to help you manage study sessions. Set the time and let it count down with smooth flip animations.
+              </p>
+              <Button onClick={handleOpenTimer} data-testid="button-open-flip-timer">
+                Open Timer
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {activeTab === "alarm" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Alarm</CardTitle>
+              <CardDescription>
+                Set an alarm for a specific time
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-muted-foreground">
+                Open a full-screen alarm that shows the current time and lets you set an alarm for any time of day.
+              </p>
+              <Button onClick={handleOpenAlarm} data-testid="button-open-flip-alarm">
+                Open Alarm
               </Button>
             </CardContent>
           </Card>

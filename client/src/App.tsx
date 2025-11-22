@@ -18,6 +18,8 @@ import Progress from "@/pages/progress";
 import FocusHelp from "@/pages/focus-help";
 import TimeManagement from "@/pages/time-management";
 import FlipClock from "@/pages/flip-clock";
+import FlipTimer from "@/pages/flip-timer";
+import FlipAlarm from "@/pages/flip-alarm";
 import Profile from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
@@ -96,6 +98,8 @@ function Router() {
       </Route>
 
       <Route path="/flip-clock" component={FlipClock} />
+      <Route path="/flip-timer" component={FlipTimer} />
+      <Route path="/flip-alarm" component={FlipAlarm} />
 
       <Route path="/profile">
         <ProtectedRoute>
