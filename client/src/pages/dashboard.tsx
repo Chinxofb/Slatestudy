@@ -154,12 +154,6 @@ export default function Dashboard() {
                 <Plus className="w-4 h-4" />
                 Create Your First Subject
               </Button>
-              
-              <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
-                <p className="text-sm text-blue-900 dark:text-blue-100">
-                  <strong>Tip:</strong> Make sure your Firestore security rules are configured. See FIRESTORE_RULES.md for instructions.
-                </p>
-              </div>
             </CardContent>
           </Card>
         </div>
