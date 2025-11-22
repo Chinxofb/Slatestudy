@@ -127,6 +127,7 @@ export default function FlipTimer() {
                 onChange={(e) => setInputMinutes(e.target.value)}
                 placeholder="Minutes"
                 className="timer-input"
+                inputMode="numeric"
                 data-testid="input-timer-minutes"
               />
               <span className="colon">:</span>
@@ -138,6 +139,7 @@ export default function FlipTimer() {
                 onChange={(e) => setInputSeconds(e.target.value)}
                 placeholder="Seconds"
                 className="timer-input"
+                inputMode="numeric"
                 data-testid="input-timer-seconds"
               />
               <button

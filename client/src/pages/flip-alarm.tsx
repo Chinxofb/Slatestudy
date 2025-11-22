@@ -38,44 +38,61 @@ export default function FlipAlarm() {
         }
         return m;
       });
-
-      if (isAlarmSet && !alarmRinging) {
-        if (h === hours && m === minutes) {
-          setAlarmRinging(true);
-          playAlarmSound();
-        }
-      }
     };
 
     updateCurrentTime();
     const interval = setInterval(updateCurrentTime, 1000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (!isAlarmSet || alarmRinging) return;
+
+    const checkAlarm = () => {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+
+      if (h === hours && m === minutes) {
+        setAlarmRinging(true);
+        playAlarmSound();
+      }
+    };
+
+    const interval = setInterval(checkAlarm, 1000);
+    return () => clearInterval(interval);
   }, [isAlarmSet, hours, minutes, alarmRinging]);
 
   const playAlarmSound = () => {
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    
-    const playTone = (frequency: number, duration: number) => {
-      const oscillator = audioContext.createOscillator();
-      const gainNode = audioContext.createGain();
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       
-      oscillator.connect(gainNode);
-      gainNode.connect(audioContext.destination);
-      
-      oscillator.frequency.value = frequency;
-      oscillator.type = "sine";
-      
-      gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
-      
-      oscillator.start(audioContext.currentTime);
-      oscillator.stop(audioContext.currentTime + duration);
-    };
+      const playTone = (frequency: number, duration: number, delay: number = 0) => {
+        setTimeout(() => {
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+          
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          
+          oscillator.frequency.value = frequency;
+          oscillator.type = "sine";
+          
+          gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+          
+          oscillator.start(audioContext.currentTime);
+          oscillator.stop(audioContext.currentTime + duration);
+        }, delay);
+      };
 
-    // Play alarm pattern: two tones
-    playTone(800, 0.3);
-    setTimeout(() => playTone(1000, 0.3), 400);
-    setTimeout(() => playTone(800, 0.3), 800);
+      // Play alarm pattern: two tones
+      playTone(800, 0.3, 0);
+      playTone(1000, 0.3, 400);
+      playTone(800, 0.3, 800);
+    } catch (error) {
+      console.log("Alarm sound failed:", error);
+    }
   };
 
   const handleSetAlarm = () => {
@@ -160,6 +177,7 @@ export default function FlipAlarm() {
                 onChange={(e) => setInputHours(e.target.value)}
                 placeholder="Hours"
                 className="alarm-input"
+                inputMode="numeric"
                 data-testid="input-alarm-hours"
               />
               <span className="colon">:</span>
@@ -171,6 +189,7 @@ export default function FlipAlarm() {
                 onChange={(e) => setInputMinutes(e.target.value)}
                 placeholder="Minutes"
                 className="alarm-input"
+                inputMode="numeric"
                 data-testid="input-alarm-minutes"
               />
               <button

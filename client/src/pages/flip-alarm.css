@@ -157,6 +157,17 @@
   color: rgba(155, 127, 191, 0.5);
 }
 
+/* Remove spinner arrows */
+.alarm-input::-webkit-outer-spin-button,
+.alarm-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.alarm-input[type="number"] {
+  -moz-appearance: textfield;
+}
+
 .colon {
   font-size: 2rem;
   color: #9b7fbf;
